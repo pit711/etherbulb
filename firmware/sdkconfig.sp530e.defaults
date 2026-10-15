@@ -1,0 +1,6 @@
+# SP530E: keine USB-Konsole — GPIO 18/19 gehören sonst dem USB-Serial-JTAG, und GPIO 19 ist der
+# Datenausgang für adressierbare Streifen. Konsole auf UART0 (TX/RX-Pads auf der Rückseite).
+# CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG is not set
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+# CONFIG_ESP_PHY_ENABLE_USB is not set

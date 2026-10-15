@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070d">
+<title>Etherbulb</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='28' r='18' fill='%237b5cff'/%3E%3Crect x='24' y='48' width='16' height='8' rx='2' fill='%23888'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#07070d;--bg2:#0f0f1a;--karte:#13131f;--karte2:#1a1a2a;--linie:#26263a;
+  --text:#ecebf5;--leise:#9a98b3;--sehrleise:#5f5d78;
+  --akzent:#7b5cff;--akzent2:#b39dff;--gut:#2fe08a;--warn:#ffb020;--schlecht:#ff4d6d;
+  --lampe:#7b5cff;--radius:14px;
+  font-synthesis:none;
+}
+:root[data-theme="light"]{
+  --bg:#f4f3fa;--bg2:#ebe9f5;--karte:#ffffff;--karte2:#f6f5fc;--linie:#dddbea;
+  --text:#191827;--leise:#5b5970;--sehrleise:#8e8ca5;--akzent:#5b3cf0;--akzent2:#5b3cf0;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f3fa;--bg2:#ebe9f5;--karte:#ffffff;--karte2:#f6f5fc;--linie:#dddbea;
+    --text:#191827;--leise:#5b5970;--sehrleise:#8e8ca5;--akzent:#5b3cf0;--akzent2:#5b3cf0;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:0 16px 120px;max-width:1100px;margin:0 auto;overflow-x:hidden}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+h2{font-size:17px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+.leise{color:var(--leise)}.sehrleise{color:var(--sehrleise)}
+.klein{font-size:13px}
+/* Kopf */
+header{display:flex;align-items:center;gap:16px;padding:22px 0 14px}
+.birne{position:relative;width:64px;height:64px;flex:none}
+.birne .glas{position:absolute;inset:0 6px 14px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 40% 35%,#fff8,transparent 45%),var(--lampe);
+  box-shadow:0 0 28px 6px var(--lampe),0 0 70px 14px color-mix(in srgb,var(--lampe) 45%,transparent);transition:background .35s,box-shadow .35s}
+.birne .sockel{position:absolute;left:22px;right:22px;bottom:2px;height:13px;border-radius:3px;background:repeating-linear-gradient(#777 0 3px,#555 3px 5px)}
+.titel{flex:1;min-width:0}
+.titel h1{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--karte2);border:1px solid var(--linie);font-size:12.5px;color:var(--leise);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.punkt{width:8px;height:8px;border-radius:50%;background:var(--sehrleise)}
+.punkt.an{background:var(--gut);box-shadow:0 0 8px var(--gut)}
+.punkt.warn{background:var(--warn)}
+.themen{background:none;border:1px solid var(--linie);border-radius:10px;padding:6px 10px;color:var(--leise)}
+/* Karten */
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:var(--radius);padding:16px;margin:14px 0}
+.karte>.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.karte>.kopf h2{flex:1}
+.hinweis{background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+.knopf{border:1px solid var(--linie);background:var(--karte2);border-radius:10px;padding:8px 14px;font-weight:550}
+.knopf:hover{border-color:var(--akzent)}
+.knopf.haupt{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.knopf.klein{padding:5px 10px;font-size:13px}
+.knopf:disabled{opacity:.45;cursor:default}
+.segment{display:inline-flex;border:1px solid var(--linie);border-radius:10px;overflow:hidden}
+.segment button{border:0;background:transparent;padding:6px 12px;color:var(--leise)}
+.segment button.an{background:var(--akzent);color:#fff}
+/* Äther-Ansicht */
+.aether{position:relative;border-radius:10px;overflow:hidden;background:#04040a;border:1px solid var(--linie);touch-action:none;user-select:none}
+.aether canvas{display:block;width:100%}
+#wasserfall{height:150px}#kurve{height:110px}
+.achse{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sehrleise);margin-top:4px}
+.funde{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:28px}
+.fund{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:var(--karte2);border:1px solid var(--linie);font-size:12.5px;transition:opacity 1s}
+.fund i{font-style:normal}
+.fund .s{color:var(--sehrleise)}
+.zieh{position:absolute;top:0;bottom:0;background:#7b5cff33;border-left:1px solid var(--akzent);border-right:1px solid var(--akzent);pointer-events:none;display:none}
+/* Matrix */
+.matrix{width:100%;border-collapse:separate;border-spacing:0}
+.matrix th{font-size:11.5px;font-weight:550;color:var(--sehrleise);text-align:center;padding:0 0 8px}
+.matrix td{padding:7px 0;border-top:1px solid var(--linie);vertical-align:middle}
+.zeilenkopf{display:flex;align-items:center;gap:10px;min-width:0}
+.zeilenkopf .icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:16px;background:var(--karte2);border:1px solid var(--linie)}
+.zeilenkopf .n{min-width:0}
+.zeilenkopf .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;font-weight:600}
+.zeilenkopf .n span{font-size:12px;color:var(--sehrleise)}
+.pegel{height:4px;border-radius:2px;background:var(--linie);margin-top:5px;overflow:hidden;width:120px}
+.pegel i{display:block;height:100%;width:0;transition:width .3s}
+.farbzelle{text-align:center;width:34px}
+.farbe{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0;background:var(--c);opacity:.28;transition:transform .12s,opacity .12s,box-shadow .2s}
+.farbe:hover{opacity:.8;transform:scale(1.12)}
+.farbe.an{opacity:1;border-color:var(--text);box-shadow:0 0 12px 2px var(--c)}
+.regler{width:110px;accent-color:var(--akzent)}
+.schalter{appearance:none;width:38px;height:22px;border-radius:99px;background:var(--linie);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.schalter::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.schalter:checked{background:var(--gut)}.schalter:checked::after{left:19px}
+.aus .zeilenkopf,.aus .farbzelle,.aus .regler{opacity:.4}
+.mehr{background:none;border:0;color:var(--leise);font-size:18px;padding:2px 8px}
+.leerzeile{padding:18px;text-align:center;color:var(--sehrleise)}
+/* Formulare */
+.felder{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.feld label{display:block;font-size:12.5px;color:var(--leise);margin-bottom:5px}
+.feld input[type=text],.feld input[type=password],.feld input[type=number],.feld select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--linie);background:var(--bg2)}
+.feld input[type=range]{width:100%;accent-color:var(--akzent)}
+.feld .wert{float:right;color:var(--text)}
+.feld small{display:block;color:var(--sehrleise);font-size:12px;margin-top:4px}
+details.profi>summary{cursor:pointer;color:var(--leise);margin:6px 0;list-style:none}
+details.profi>summary::before{content:"▸ "}details.profi[open]>summary::before{content:"▾ "}
+/* Fuß */
+.fuss{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--linie);display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:5}
+.fuss .status{flex:1;min-width:150px;max-width:520px;font-size:13px;color:var(--leise)}
+/* Auswahl */
+dialog{border:1px solid var(--linie);border-radius:18px;background:var(--karte);color:var(--text);padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.dkopf{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--linie);position:sticky;top:0;background:var(--karte);z-index:1}
+.dkopf h2{flex:1}
+.reiter{display:flex;gap:4px;padding:10px 16px 0;flex-wrap:wrap}
+.reiter button{border:1px solid var(--linie);background:var(--karte2);border-radius:99px;padding:5px 12px;font-size:13.5px;color:var(--leise)}
+.reiter button.an{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.dinhalt{padding:14px 16px 18px}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.wahl{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:11px;border:1px solid var(--linie);background:var(--karte2)}
+.wahl:hover{border-color:var(--akzent)}
+.wahl .e{font-size:20px;width:26px;text-align:center}
+.wahl b{display:block;font-weight:600;font-size:14px}
+.wahl span{font-size:12px;color:var(--sehrleise)}
+.wahl.aus{opacity:.45;cursor:not-allowed}
+.gruppe{margin:14px 0 6px;font-size:12px;color:var(--sehrleise);text-transform:uppercase;letter-spacing:.06em}
+.kanaele{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.kanal{padding:10px 6px;border-radius:11px;border:1px solid var(--linie);background:var(--karte2);text-align:center}
+.kanal b{display:block;font-size:17px}.kanal span{font-size:11.5px;color:var(--sehrleise)}
+.kanal:hover{border-color:var(--akzent)}
+.mobkopf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.mobkopf select,.dinhalt select,.dinhalt input{padding:7px 10px;border-radius:9px;border:1px solid var(--linie);background:var(--bg2);color:var(--text)}
+.wahl,.mobzeile,.kanal{color:var(--text)}
+.mobband h4{margin:14px 0 6px;font-size:13px;color:var(--leise);font-weight:600}
+.mobzeile{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--linie);background:var(--karte2);margin-bottom:6px;text-align:left}
+.mobzeile:hover{border-color:var(--akzent)}
+.mobzeile .tx{flex:1;min-width:0}.mobzeile .tx b{display:block;font-weight:600}.mobzeile .tx span{font-size:12px;color:var(--sehrleise)}
+.badge{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.badges{display:flex;gap:3px}
+.ungeprueft{font-size:11px;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:6px;padding:1px 5px;margin-left:6px}
+.zweispaltig{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.farbreihe{display:none}
+.karte,.zweispaltig>*,.felder>*{min-width:0}
+select{max-width:100%;text-overflow:ellipsis}
+@media (max-width:760px){
+  .matrix thead{display:none}
+  .matrix,.matrix tbody{display:block;width:100%}
+  .matrix tr{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;border-top:1px solid var(--linie);padding:12px 0}
+  .matrix td{display:block;border:0;padding:0}
+  .matrix td.farbzelle.breit{display:none}
+  .matrix td.kopfzelle{grid-row:1;grid-column:1;min-width:0}
+  .matrix td.schaltzelle{grid-row:1;grid-column:2}
+  .matrix td.mehrzelle{grid-row:1;grid-column:3}
+  .matrix td.farbreihe{display:flex!important;grid-column:1/-1;gap:4px;flex-wrap:wrap;justify-content:space-between}
+  .matrix td.reglerzelle{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+  .matrix td.reglerzelle::before{content:attr(data-l);font-size:12.5px;color:var(--sehrleise);width:96px;flex:none}
+  .matrix td.reglerzelle .regler{flex:1;width:auto}
+  .matrix td.leerzeile{grid-column:1/-1}
+  .zweispaltig{grid-template-columns:1fr}
+  .zeilenkopf .n b{max-width:52vw}
+  .pegel{width:100%}
+  header{padding-top:16px}
+  .karte{padding:14px 12px}
+}
+.versteckt{display:none!important}
+.sicher{display:flex;gap:10px;align-items:flex-start;border-radius:11px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.4;
+  background:color-mix(in srgb,var(--schlecht) 12%,transparent);border:1px solid color-mix(in srgb,var(--schlecht) 45%,transparent);color:var(--text)}
+.sicher b{color:var(--schlecht)}
+.sicher .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--schlecht);color:#fff;font-weight:800;font-size:13px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ware{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--linie);border-radius:12px;background:var(--karte2)}
+.ware .bild{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font-size:24px;background:var(--bg2);flex:none}
+.ware b{display:block}.ware small{display:block;color:var(--sehrleise);font-size:12.5px;margin:2px 0 8px}
+.kauf{display:flex;flex-wrap:wrap;gap:6px}
+.kauf a{font-size:13px;font-weight:600;text-decoration:none;padding:5px 11px;border-radius:99px;border:1px solid var(--linie);color:var(--text);background:var(--karte)}
+.kanalsel{padding:4px 8px;border-radius:8px;border:1px solid var(--linie);background:var(--bg2);color:var(--text)}
+.kauf a.haupt{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.werbung{font-size:11px;font-weight:600;color:var(--sehrleise);border:1px solid var(--linie);border-radius:6px;padding:1px 6px}
+.logz{display:flex;gap:10px;padding:2px 0;border-bottom:1px solid color-mix(in srgb,var(--linie) 50%,transparent)}
+.logz .ls{color:var(--sehrleise);flex:none;width:72px}
+.logz.gut span:last-child{color:var(--gut)}.logz.schlecht span:last-child{color:var(--schlecht)}
+.zeitachse{position:absolute;right:6px;top:4px;display:flex;flex-direction:column;justify-content:space-between;height:142px;pointer-events:none}
+.zeitachse span{font-size:10.5px;color:#ffffff99;background:#0008;padding:0 4px;border-radius:4px;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--karte2);border:1px solid var(--linie);padding:9px 16px;border-radius:12px;z-index:20;box-shadow:0 8px 30px #0008;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="birne" title="What the lamp shows right now"><div class="glas" id="glas"></div><div class="sockel"></div></div>
+  <div class="titel">
+    <h1>Etherbulb</h1>
+    <div class="chips" id="chips"><span class="chip"><span class="punkt"></span>connecting …</span></div>
+  </div>
+  <button class="themen" id="thema" aria-label="Light/dark">◐</button>
+</header>
+
+<div id="hinweise"></div>
+
+<section class="karte">
+  <div class="kopf">
+    <h2>What’s in the air right now</h2>
+    <div class="segment" id="ansicht">
+      <button data-v="ism" class="an">2.4 GHz</button><button data-v="alles">Full range</button>
+    </div>
+  </div>
+  <div class="aether" id="aether">
+    <canvas id="wasserfall"></canvas>
+    <canvas id="kurve"></canvas>
+    <div class="zieh" id="zieh"></div>
+    <div class="zeitachse" id="zeitachse"></div>
+  </div>
+  <div class="achse" id="achse"></div>
+  <div class="funde" id="funde"></div>
+  <p class="klein sehrleise" style="margin:8px 0 0">Tip: drag across the spectrum with mouse or finger to turn a frequency range into a rule.</p>
+</section>
+
+<section class="karte">
+  <div class="kopf">
+    <h2>Colour matrix</h2>
+    <span class="klein leise">Signal on the left, click a colour, brightness on the right</span>
+    <button class="knopf haupt klein" id="neu">＋ Add signal</button>
+  </div>
+  <table class="matrix" id="matrix"></table>
+  <p class="klein leise nur-lock" style="margin:10px 0 0">🔒 Colours use only the RGB channels. RGB and white never run at the same time — locked in the firmware.</p>
+  <p class="klein leise nur-kanal versteckt" style="margin:10px 0 0">Strip mode: each signal drives one output (1–5). All five may be on at the same time on this device.</p>
+</section>
+
+<div class="zweispaltig">
+<section class="karte">
+  <div class="kopf"><h2>Light</h2></div>
+  <div class="sicher nur-lock" role="note"><span class="ic">!</span><span><b>Never run RGB and white at the same time.</b> This is locked in the firmware: while a colour shows, both white channels are off, and the other way round — no setting can change that.</span></div>
+  <div class="felder" style="grid-template-columns:1fr">
+    <div class="feld"><label>Maximum brightness <span class="wert" id="w_hell"></span></label><input type="range" min="5" max="100" data-k="hell" data-w="w_hell" data-e="%"></div>
+    <div class="feld"><label>Afterglow <span class="wert" id="w_abkling"></span></label><input type="range" min="100" max="5000" step="100" data-k="abkling_ms" data-w="w_abkling" data-f="sek"><small>How long the colour keeps glowing after a signal.</small></div>
+    <div class="feld"><label>Idle light, warm white <span class="wert" id="w_grund"></span></label><input type="range" min="0" max="100" data-k="grundlicht" data-w="w_grund" data-e="%"><small>Shines when nothing has been detected for a while. 0 = dark. White comes on only after every colour is fully off (firmware lock).</small></div>
+    <div class="feld"><label>Idle light after <span class="wert" id="w_grundnach"></span></label><input type="range" min="500" max="30000" step="500" data-k="grund_nach_ms" data-w="w_grundnach" data-f="sek"></div>
+    <div class="feld nur-kanalwahl versteckt"><label>Output</label>
+      <div class="segment" data-k="ausgabe"><button data-v="0">Mix colours (RGBCW strip)</button><button data-v="1">One strip per signal (5 outputs)</button></div>
+      <small>Five single-colour strips: + to the supply, − to outputs 1–5. 6 A per output, 12 A in total.</small></div>
+    <div class="feld"><label>Several signals at once</label>
+      <div class="segment" data-k="mischen"><button data-v="0">Mix colours</button><button data-v="1">Strongest wins</button></div></div>
+  </div>
+</section>
+
+<section class="karte">
+  <div class="kopf"><h2>Operation</h2></div>
+  <div class="felder" style="grid-template-columns:1fr">
+    <div class="feld"><label>Mode</label>
+      <select data-k="betrieb" data-zahl="1">
+        <option value="1">Mixed — Wi-Fi and listening at the same time (recommended)</option>
+        <option value="0">Alternating — Wi-Fi first, then listening only</option>
+        <option value="2">Listen only — never join Wi-Fi</option>
+      </select>
+      <small id="betrieb_text"></small></div>
+    <div class="nur-wechsel">
+      <div class="feld"><label>Stay on Wi-Fi after power-on <span class="wert" id="w_warte"></span></label><input type="range" min="0" max="900" step="15" data-k="wlan_warte_s" data-w="w_warte" data-f="dauer"><small>0 = don’t join Wi-Fi, start listening at once.</small></div>
+      <div class="feld"><label>Page closed → start listening after <span class="wert" id="w_leer"></span></label><input type="range" min="30" max="1800" step="30" data-k="leerlauf_s" data-w="w_leer" data-f="dauer"></div>
+      <div class="feld"><label>While listening, rejoin Wi-Fi every <span class="wert" id="w_fenster"></span></label><input type="range" min="0" max="120" step="1" data-k="fenster_min" data-w="w_fenster" data-f="min"><small>Open this page during that window and the lamp stays on Wi-Fi. 0 = never.</small></div>
+      <div class="feld"><label>Window open for <span class="wert" id="w_fs"></span></label><input type="range" min="15" max="300" step="5" data-k="fenster_s" data-w="w_fs" data-f="dauer"></div>
+    </div>
+    <p class="klein leise" style="margin:0">Way back in: switch the lamp off and on <b>3× quickly</b> → 30 min Wi-Fi. <b>7× quickly</b> → its own network <span class="mono">Etherbulb-Rescue-…</span> (password <span class="mono">etherbulb</span>), page <span class="mono">192.168.4.1</span>.</p>
+  </div>
+</section>
+</div>
+
+<section class="karte">
+  <div class="kopf"><h2>Wi-Fi</h2></div>
+  <div class="felder">
+    <div class="feld"><label>Network (SSID)</label><input type="text" data-k="ssid" list="netze" autocomplete="off"><datalist id="netze"></datalist><small><a href="#" id="suchen" class="leise">Scan for networks</a></small></div>
+    <div class="feld"><label>Password</label><input type="password" data-k="pass" autocomplete="new-password"></div>
+    <div class="feld"><label>Device name</label><input type="text" data-k="name" maxlength="23"><small id="mdns"></small></div>
+  </div>
+</section>
+
+<section class="karte">
+  <div class="kopf"><h2>Buy more</h2><span class="werbung">Ad · affiliate links</span></div>
+  <div class="shop">
+    <div class="ware"><div class="bild">💡</div><div><b>Athom / IoTorero 12 W bulb</b><small>E27, ESP32-C3, RGB + warm/cold white. Only on AliExpress (IoTorero official store); pick the ESPHome version.</small>
+      <div class="kauf"><a class="haupt" href="https://etherbulb.com/go/bulb-ali" target="_blank" rel="sponsored nofollow noopener">ESPHome 2-pack · AliExpress ↗</a><a href="https://etherbulb.com/go/bulb-ali-tasmota" target="_blank" rel="sponsored nofollow noopener">Tasmota 2-pack ↗</a></div></div></div>
+    <div class="ware"><div class="bild">🎛️</div><div><b>BTF-Lighting SP530E</b><small>LED-strip controller with ESP32-C3 and five PWM channels — runs Etherbulb too (first flash over USB-serial).</small>
+      <div class="kauf"><a class="haupt" href="https://etherbulb.com/go/sp530e-amazon" target="_blank" rel="sponsored nofollow noopener">Amazon ↗</a><a href="https://etherbulb.com/go/sp530e-ali" target="_blank" rel="sponsored nofollow noopener">AliExpress ↗</a><a href="https://etherbulb.com/go/sp530e-ebay" target="_blank" rel="sponsored nofollow noopener">eBay ↗</a></div></div></div>
+  </div>
+  <p class="klein sehrleise" style="margin:10px 0 0">We may earn a commission on purchases through these links, at no extra cost to you. The links open etherbulb.com, which forwards you to the shop. Flashing guide and app: <a href="https://etherbulb.com/" target="_blank" rel="noopener" class="leise">etherbulb.com</a></p>
+</section>
+
+<section class="karte">
+  <details class="profi">
+    <summary>Receiver &amp; system (for tinkerers)</summary>
+    <div class="felder" style="margin-top:12px">
+      <div class="feld"><label>Gain <span class="wert" id="w_verst"></span></label><input type="range" min="-1" max="79" data-k="verst" data-w="w_verst" data-f="verst"><small>A fixed gain makes “stronger = brighter” reliable. −1 = automatic.</small></div>
+      <div class="feld"><label>Detection threshold <span class="wert" id="w_erk"></span></label><input type="range" min="6" max="20" step="0.5" data-k="erkennung_db" data-w="w_erk" data-e=" dB"></div>
+      <div class="feld"><label>Mixed mode: hand radio back to Wi-Fi</label><select data-k="misch_methode" data-zahl="1"><option value="1">Restore PHY bus (measured good)</option><option value="2">Re-wake PHY</option></select></div>
+      <div class="feld"><label><input type="checkbox" data-k="spiegeln"> Swap I/Q (mirror the frequency axis)</label><small>Needed on the ESP32-C3 (measured 14 Oct 2026).</small></div>
+    </div>
+    <div class="klein leise" id="stoer" style="margin-top:10px"></div>
+    <div class="klein leise mono" id="sysinfo" style="margin-top:10px;white-space:pre-wrap"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <label class="knopf klein">Update firmware …<input type="file" id="fw" accept=".bin" hidden></label>
+      <button class="knopf klein" id="probe">Test run 10 s</button>
+      <button class="knopf klein" id="protokoll">Log</button>
+      <button class="knopf klein" id="neustart">Restart</button>
+    </div>
+    <div id="log" class="klein mono versteckt" style="max-height:320px;overflow:auto;background:var(--bg2);padding:8px 10px;border-radius:9px"></div>
+  </details>
+</section>
+
+<div class="fuss">
+  <span class="status" id="fusstext">All saved.</span>
+  <button class="knopf" id="verwerfen" disabled>Discard</button>
+  <button class="knopf haupt" id="speichern" disabled>Save</button>
+</div>
+
+<dialog id="dlg">
+  <div class="dkopf"><h2 id="dlg_titel">Add a signal</h2><button class="knopf klein" id="dlg_zu">Close</button></div>
+  <div class="reiter" id="dlg_reiter"></div>
+  <div class="dinhalt" id="dlg_inhalt"></div>
+</dialog>
+
+<script>
+"use strict";
+const TAB = {"empfang":{"lo":1842,"hi":2730,"sicher":2130},"vorlagen":[{"id":"elrs","e":"🎮","name":"ExpressLRS (ELRS 2.4 GHz)","gruppe":"Remote control","art":"bereich","von":2400,"bis":2480,"farbe":"#ff5a1f","wie":"Classifier: LoRa chirps (SF/BW) or FLRC bursts, frequency hopping"},{"id":"frsky","e":"🎮","name":"FrSky ACCST / ACCESS","gruppe":"Remote control","art":"bereich","von":2400,"bis":2480,"farbe":"#ff5a1f","wie":"Classifier: GFSK bursts, 47 channels"},{"id":"flysky","e":"🎮","name":"FlySky AFHDS 2A","gruppe":"Remote control","art":"bereich","von":2400,"bis":2480,"farbe":"#ff5a1f","wie":"Classifier: GFSK bursts"},{"id":"dsmx","e":"🎮","name":"Spektrum DSM2 / DSMX","gruppe":"Remote control","art":"bereich","von":2400,"bis":2480,"farbe":"#ff5a1f","wie":"Classifier: DSSS chips"},{"id":"ghost","e":"🎮","name":"ImmersionRC Ghost","gruppe":"Remote control","art":"bereich","von":2400,"bis":2480,"farbe":"#ff5a1f","wie":"Classifier: LoRa 1625 kHz"},{"id":"lora24","e":"📻","name":"LoRa 2.4 GHz · Meshtastic 2.4 · TBS Tracer","gruppe":"Remote control","art":"bereich","von":2400,"bis":2483,"farbe":"#ff5a1f","wie":"Classifier: chirp rate → SF / bandwidth"},{"id":"btclassic","e":"🎧","name":"Bluetooth Classic (BR/EDR)","gruppe":"Remote control","art":"bt","von":2402,"bis":2480,"farbe":"#1e5bff","wie":"Classifier: 1 Mbit/s GFSK with the general access code"},{"id":"ocusync","e":"🛰️","name":"DJI OcuSync / O3 / O4","gruppe":"Video","art":"bereich","von":2400,"bis":2483,"farbe":"#ff5a1f","wie":"Classifier: LTE-like OFDM (15 kHz) – detect only, encrypted"},{"id":"droneid","e":"🛸","name":"DJI DroneID","gruppe":"Drones","art":"bereich","von":2400,"bis":2483,"farbe":"#ff5a1f","wie":"Classifier: 0.64 ms OFDM burst with Zadoff-Chu symbols"},{"id":"rid","e":"🛸","name":"Remote ID (EU / ASTM)","gruppe":"Drones","art":"bt","von":2402,"bis":2480,"farbe":"#1e5bff","wie":"Decoder: BLE advertising, Wi-Fi beacon, NAN – with position"},{"id":"cofdm","e":"📺","name":"COFDM / DVB-T video link","gruppe":"Video","art":"bereich","von":2300,"bis":2500,"farbe":"#ff5a1f","wie":"Classifier: DVB-T 2K numerology (DVB-T broadcast at 470–694 MHz is NOT receivable)"},{"id":"fmcw","e":"📍","name":"FMCW radar","gruppe":"Radar","art":"bereich","von":2400,"bis":2483,"farbe":"#ff5a1f","wie":"Classifier: linear frequency sweep"},{"id":"wifi24","e":"📡","name":"Wi-Fi 2.4 GHz","gruppe":"Wi-Fi","art":"wlan","von":2401,"bis":2495,"farbe":"#00e070","wie":"Decoder: SSID, BSSID, channel, security"},{"id":"espnow","e":"📡","name":"ESP-NOW","gruppe":"Wi-Fi","art":"wlan","von":2401,"bis":2495,"farbe":"#00e070","wie":"Decoder: sender MAC"},{"id":"ble","e":"🔵","name":"Bluetooth LE","gruppe":"Bluetooth","art":"bt","von":2402,"bis":2480,"farbe":"#1e5bff","wie":"Decoder: name, maker, sensor values (BTHome, Xiaomi, Govee …)"},{"id":"airtag","e":"🏷️","name":"Trackers (AirTag, SmartTag, Tile)","gruppe":"Bluetooth","art":"bt","von":2402,"bis":2480,"farbe":"#1e5bff","wie":"Decoder + “following you” warning (local only)"},{"id":"zigbee","e":"🏠","name":"Zigbee","gruppe":"Smart home","art":"zigbee","von":2405,"bis":2480,"farbe":"#ffb000","wie":"Decoder: PAN, addresses, frame type"},{"id":"thread","e":"🏠","name":"Thread / Matter","gruppe":"Smart home","art":"zigbee","von":2405,"bis":2480,"farbe":"#ffb000","wie":"Decoder: network name, MLE"},{"id":"hoymiles","e":"⚡","name":"Hoymiles inverter","gruppe":"Solar & radio modules","art":"bereich","von":2403,"bis":2475,"farbe":"#ff5a1f","wie":"Decoder: power, voltage, yield (targeted with the serial number)"},{"id":"nrf24","e":"⚡","name":"nRF24 / Nordic ESB","gruppe":"Solar & radio modules","art":"bereich","von":2400,"bis":2525,"farbe":"#ff5a1f","wie":"Decoder: address, payload"},{"id":"ant","e":"❤️","name":"ANT+","gruppe":"Fitness","art":"bereich","von":2456,"bis":2458,"farbe":"#ff5a1f","wie":"Decoder (experimental)"},{"id":"microwave","e":"🍲","name":"Microwave oven","gruppe":"Kitchen","art":"bereich","von":2400,"bis":2500,"farbe":"#ff5a1f","wie":"Detector: wandering carrier, mains rhythm"},{"id":"camera","e":"📹","name":"Wireless camera / bug","gruppe":"Cameras","art":"analog","von":2400,"bis":2483,"farbe":"#ff2bd6","wie":"Camera finder: transmitters that never pause"},{"id":"ble37","e":"📡","name":"BLE advertising channel 37 (2402 MHz)","gruppe":"Bluetooth","art":"bt","von":2401,"bis":2403,"farbe":"#1e5bff","wie":"Bluetooth LE advertising on exactly one channel"},{"id":"ble38","e":"📡","name":"BLE advertising channel 38 (2426 MHz)","gruppe":"Bluetooth","art":"bt","von":2425,"bis":2427,"farbe":"#1e5bff","wie":"Bluetooth LE advertising on exactly one channel"},{"id":"ble39","e":"📡","name":"BLE advertising channel 39 (2480 MHz)","gruppe":"Bluetooth","art":"bt","von":2479,"bis":2481,"farbe":"#1e5bff","wie":"Bluetooth LE advertising on exactly one channel"}],"wlan":[{"kanal":1,"mhz":2412},{"kanal":2,"mhz":2417},{"kanal":3,"mhz":2422},{"kanal":4,"mhz":2427},{"kanal":5,"mhz":2432},{"kanal":6,"mhz":2437},{"kanal":7,"mhz":2442},{"kanal":8,"mhz":2447},{"kanal":9,"mhz":2452},{"kanal":10,"mhz":2457},{"kanal":11,"mhz":2462},{"kanal":12,"mhz":2467},{"kanal":13,"mhz":2472}],"fpv":[{"band":"2.4 GHz AV","kanal":"AV1","mhz":2414},{"band":"2.4 GHz AV","kanal":"AV2","mhz":2432},{"band":"2.4 GHz AV","kanal":"AV3","mhz":2450},{"band":"2.4 GHz AV","kanal":"AV4","mhz":2468}],"nicht":[{"name":"Raceband / Fatshark / Boscam (5.8 GHz)","grund":"only the ESP32-C5 has a 5 GHz radio"},{"name":"1.2/1.3 GHz FPV","grund":"below the tuning range"}],"mobil":{"stand":"2026-10-05","baender":{"1":{"name":"Band 1 / n1 (2.1 GHz)","duplex":"FDD","ul":[1920,1980],"dl":[2110,2170]},"3":{"name":"Band 3 / n3 (1800 MHz)","duplex":"FDD","ul":[1710,1785],"dl":[1805,1880]},"7":{"name":"Band 7 / n7 (2.6 GHz FDD)","duplex":"FDD","ul":[2500,2570],"dl":[2620,2690]},"38":{"name":"Band 38 / n38 (2.6 GHz TDD centre gap)","duplex":"TDD","ul":[2570,2620],"dl":[2570,2620]},"40":{"name":"Band 40 / n40 (2.3 GHz TDD)","duplex":"TDD","ul":[2300,2400],"dl":[2300,2400]}},"betreiber":{"AL-vodafone":["Vodafone","#e60000","AL"],"AL-one":["One","#ff0000","AL"],"AT-a1":["A1","#da291c","AT"],"AT-magenta":["Magenta","#e20074","AT"],"AT-drei":["Drei","#00a0d2","AT"],"BA-hteronet":["HT Eronet","#e20074","BA"],"BA-mtel":["m:tel","#e30613","BA"],"BA-bhtelecom":["BH Telecom","#00529b","BA"],"BE-proximus":["Proximus","#5c2d91","BE"],"BE-telenetbase":["Telenet/BASE","#ffc700","BE"],"BE-digi":["Digi","#005ca9","BE"],"BE-orange":["Orange","#ff7900","BE"],"BG-yettel":["Yettel","#b4ff00","BG"],"BG-a1":["A1","#e70022","BG"],"BG-vivacom":["Vivacom","#141317","BG"],"CH-sunrise":["Sunrise","#e4002b","CH"],"CH-swisscom":["Swisscom","#086adb","CH"],"CH-salt":["Salt","#1d1d1b","CH"],"CZ-o2":["O2","#0019a5","CZ"],"CZ-vodafone":["Vodafone","#e60000","CZ"],"CZ-tmobile":["T-Mobile","#e20074","CZ"],"DE-vodafone":["Vodafone","#e60000","DE"],"DE-o2":["O2","#0019a5","DE"],"DE-1and1":["1&1","#003d8f","DE"],"DE-telekom":["Telekom","#e20074","DE"],"DK-3":["3","#f37423","DK"],"DK-tdcyousee":["TDC/YouSee","#006cb7","DK"],"DK-telenorteliatt":["Telenor/Telia (TT)","#663989","DK"],"DK-norlys":["Norlys","#00a651","DK"],"EE-tele2":["Tele2","#00ca6d","EE"],"EE-telia":["Telia","#990ae3","EE"],"EE-elisa":["Elisa","#0019af","EE"],"EE-bite":["Bite","#5ca733","EE"],"ES-digi":["Digi","#005ca9","ES"],"ES-masorange":["MasOrange","#ff7900","ES"],"ES-vodafone":["Vodafone","#e60000","ES"],"ES-movistar":["Movistar","#019df4","ES"],"ES-euskaltel":["Euskaltel","#808080","ES"],"ES-rcablegalicia":["R Cable Galicia","#808080","ES"],"ES-telecableasturias":["Telecable Asturias","#808080","ES"],"ES-telecomcastillalamancha":["Telecom Castilla la Mancha","#808080","ES"],"ES-airenetworks":["Aire Networks","#808080","ES"],"ES-atriumtelecom":["Atrium Telecom","#808080","ES"],"ES-consorcioavanzadas":["Consorcio Avanzadas","#808080","ES"],"ES-iberfibragestionancha":["Iberfibra Gestion Ancha","#808080","ES"],"ES-reddigitaltelecommunicat":["Red Digital Telecommunications","#808080","ES"],"ES-uteaire":["UTE Aire","#808080","ES"],"FI-landstelecom":["Ålands Telecom","#e30613","FI"],"FI-elisa":["Elisa","#001ab0","FI"],"FI-dna":["DNA","#e0006c","FI"],"FI-telia":["Telia","#990ae3","FI"],"FR-sfr":["SFR","#e2001a","FR"],"FR-bouygues":["Bouygues","#009dcc","FR"],"FR-free":["Free","#cd1e25","FR"],"FR-orange":["Orange","#ff7900","FR"],"GB-vodafonethree":["VodafoneThree","#e60000","GB"],"GB-o2":["O2","#0019a5","GB"],"GB-ee":["EE","#007b85","GB"],"GB-sal":["SAL","#808080","GB"],"GR-vodafone":["Vodafone","#e60000","GR"],"GR-nova":["Nova","#e4007f","GR"],"GR-cosmote":["Cosmote","#5bc500","GR"],"HR-a1":["A1","#da291c","HR"],"HR-telemach":["Telemach","#ff7a00","HR"],"HR-hrvatskitelekom":["Hrvatski Telekom","#e20074","HR"],"HU-telekom":["Telekom","#e20074","HU"],"HU-yettel":["Yettel","#b4ff00","HU"],"HU-oneexvodafone":["One (ex-Vodafone)","#e51a21","HU"],"HU-prom":["Pro-M","#808080","HU"],"IE-three":["Three","#ee0088","IE"],"IE-vodafone":["Vodafone","#e60000","IE"],"IE-eir":["eir","#892ba0","IE"],"IE-imagine":["Imagine","#1d428a","IE"],"IS-sminn":["Síminn","#00a1e0","IS"],"IS-nova":["Nova","#ec008c","IS"],"IS-vodafonesn":["Vodafone (Sýn)","#e60000","IS"],"IS-yellowmobilebv":["Yellow Mobile B.V.","#808080","IS"],"IT-windtre":["WindTre","#ff6a00","IT"],"IT-tim":["TIM","#004691","IT"],"IT-iliad":["Iliad","#cd1e25","IT"],"IT-vodafone":["Vodafone","#e60000","IT"],"LI-fl1":["FL1","#e30613","LI"],"LI-swisscomfl":["Swisscom FL","#086adb","LI"],"LI-salt":["Salt","#1d1d1b","LI"],"LT-bite":["Bite","#00aa14","LT"],"LT-telia":["Telia","#663989","LT"],"LT-tele2":["Tele2","#000000","LT"],"LU-post":["POST","#ffcc00","LU"],"LU-orange":["Orange","#ff7900","LU"],"LU-proximus":["Proximus","#808080","LU"],"LU-luxembourgonline":["Luxembourg Online","#808080","LU"],"LV-lmt":["LMT","#e45329","LV"],"LV-bite":["Bite","#00aa14","LV"],"LV-tele2":["Tele2","#000000","LV"],"MD-moldcell":["Moldcell","#e2007a","MD"],"MD-orange":["Orange","#ff7900","MD"],"MD-moldtelecom":["Moldtelecom","#0072bc","MD"],"ME-mtel":["m:tel","#e30613","ME"],"ME-telekom":["Telekom","#e20074","ME"],"ME-one":["One","#e60000","ME"],"MK-a1":["A1","#e70022","MK"],"MK-telekom":["Telekom","#e20074","MK"],"MK-one":["One","#808080","MK"],"MT-go":["GO","#ff6600","MT"],"MT-melita":["Melita","#8cc63f","MT"],"MT-epic":["Epic","#e5007d","MT"],"NL-vodafone":["Vodafone","#e60000","NL"],"NL-odido":["Odido","#41c2e3","NL"],"NL-kpn":["KPN","#00c300","NL"],"NO-telia":["Telia","#990ae3","NO"],"NO-telenor":["Telenor","#00aeef","NO"],"NO-telenormaritime":["Telenor Maritime","#00aeef","NO"],"NO-ice":["ice","#ffe500","NO"],"NO-equinor":["Equinor","#808080","NO"],"PL-orange":["Orange","#ff7900","PL"],"PL-tmobile":["T-Mobile","#e20074","PL"],"PL-plus":["Plus","#2dab38","PL"],"PL-play":["Play","#5b2c86","PL"],"PT-vodafone":["Vodafone","#e60000","PT"],"PT-nos":["NOS","#1a1a1a","PT"],"PT-meo":["MEO","#008d8c","PT"],"PT-digi":["Digi","#005ca9","PT"],"RO-digi":["Digi","#00a6ff","RO"],"RO-telekom":["Telekom","#e20074","RO"],"RO-orange":["Orange","#ff7900","RO"],"RO-vodafone":["Vodafone","#e51a21","RO"],"RS-mts":["mts","#e30613","RS"],"RS-a1":["A1","#e70022","RS"],"RS-yettel":["Yettel","#b4ff00","RS"],"SE-tele2telenornet4mobility":["Tele2/Telenor (Net4Mobility)","#00aeef","SE"],"SE-tre":["Tre","#ff6600","SE"],"SE-telia":["Telia","#990ae3","SE"],"SE-teracom":["Teracom","#e30613","SE"],"SI-a1":["A1","#da291c","SI"],"SI-telemach":["Telemach","#ff7a00","SI"],"SI-telekomslovenije":["Telekom Slovenije","#0067b1","SI"],"SI-t2":["T-2","#e30613","SI"],"SK-orange":["Orange","#ff7900","SK"],"SK-telekom":["Telekom","#e20074","SK"],"SK-o2":["O2","#0019a5","SK"],"SK-4ka":["4ka","#e30613","SK"],"UA-lifecell":["lifecell","#ffd300","UA"],"UA-kyivstar":["Kyivstar","#2396fd","UA"],"UA-vodafone":["Vodafone","#ee3023","UA"],"XK-ipko":["IPKO","#00a3e0","XK"],"XK-mts":["mts","#e30613","XK"],"XK-vala":["Vala","#e30613","XK"]},"zuteilungen":[["AL-vodafone","1",[1935,1950],[2125,2140],""],["AL-one","1",[1950,1980],[2140,2170],""],["AL-vodafone","3",null,[1840.4,1880],""],["AL-one","7",[2510,2530],[2630,2650],""],["AL-vodafone","7",[2530,2570],[2650,2690],""],["AL-vodafone","38",[2570,2590],[2570,2590],""],["AT-a1","1",[1920,1945],[2110,2135],""],["AT-magenta","1",[1945,1960],[2135,2150],""],["AT-drei","1",[1960,1980],[2150,2170],""],["AT-drei","3",null,[1825,1845],"LTE/NR"],["AT-a1","3",null,[1845,1880],"LTE/NR/GSM"],["AT-a1","7",[2500,2520],[2620,2640],"LTE"],["AT-magenta","7",[2520,2540],[2640,2660],"LTE"],["AT-a1","7",[2540,2545],[2660,2665],"LTE"],["AT-drei","7",[2545,2570],[2665,2690],"LTE"],["AT-drei","38",[2570,2595],[2570,2595],"LTE (TDD)"],["AT-a1","38",[2595,2620],[2595,2620],""],["BA-hteronet","1",[1935,1950],[2125,2140],""],["BA-mtel","1",[1950,1965],[2140,2155],""],["BA-bhtelecom","1",[1965,1980],[2155,2170],""],["BA-hteronet","3",null,[1830.1,1855.1],""],["BA-mtel","3",null,[1855.1,1880],""],["BA-hteronet","7",[2500,2510],[2620,2630],""],["BA-mtel","7",[2510,2520],[2630,2640],""],["BA-bhtelecom","7",[2545,2555],[2665,2675],""],["BE-proximus","1",[1920,1945],[2110,2135],""],["BE-telenetbase","1",[1945,1960],[2135,2150],""],["BE-digi","1",[1960,1965],[2150,2155],""],["BE-orange","1",[1965,1980],[2155,2170],""],["BE-orange","3",null,[1830,1845],""],["BE-digi","3",null,[1845,1860],""],["BE-telenetbase","3",null,[1860,1880],""],["BE-proximus","7",[2500,2520],[2620,2640],""],["BE-digi","7",[2520,2535],[2640,2655],""],["BE-telenetbase","7",[2535,2550],[2655,2670],""],["BE-orange","7",[2550,2570],[2670,2690],""],["BE-digi","38",[2575,2620],[2575,2620],""],["BG-yettel","1",[1920,1940],[2110,2130],""],["BG-a1","1",[1940,1960],[2130,2150],""],["BG-vivacom","1",[1960,1980],[2150,2170],""],["BG-yettel","3",null,[1830,1855],""],["BG-vivacom","3",null,[1855,1880],""],["BG-a1","7",[2510,2530],[2630,2650],""],["BG-vivacom","7",[2530,2550],[2650,2670],""],["BG-yettel","7",[2550,2570],[2670,2690],""],["CH-sunrise","1",[1920.5,1930.3],[2110.5,2120.3],""],["CH-swisscom","1",[1930.3,1959.9],[2120.3,2149.9],""],["CH-salt","1",[1959.9,1979.7],[2149.9,2169.7],""],["CH-salt","3",null,[1835.1,1860.1],""],["CH-sunrise","3",null,[1860.1,1879.9],""],["CH-sunrise","7",[2500,2525],[2620,2645],""],["CH-swisscom","7",[2525,2545],[2645,2665],""],["CH-salt","7",[2545,2565],[2665,2685],""],["CH-swisscom","38",[2570,2615],[2570,2615],""],["CZ-o2","1",[1920,1940],[2110,2130],""],["CZ-vodafone","1",[1940,1960],[2130,2150],""],["CZ-tmobile","1",[1960,1980],[2150,2170],""],["CZ-o2","7",[2500,2520],[2620,2640],""],["CZ-tmobile","7",[2520,2540],[2640,2660],""],["CZ-vodafone","7",[2540,2560],[2660,2680],""],["CZ-tmobile","7",[2560,2570],[2680,2690],""],["CZ-tmobile","38",[2570,2595],[2570,2595],""],["CZ-o2","38",[2595,2620],[2595,2620],""],["DE-vodafone","1",[1920,1940],[2110,2130],"LTE/NR"],["DE-o2","1",[1940,1950],[2130,2140],"LTE/NR"],["DE-1and1","1",[1950,1960],[2140,2150],"NR"],["DE-telekom","1",[1960,1980],[2150,2170],"LTE/NR"],["DE-o2","3",null,[1835,1855],"LTE/GSM"],["DE-vodafone","3",null,[1855,1880],"LTE/GSM"],["DE-vodafone","7",[2500,2520],[2620,2640],"LTE"],["DE-telekom","7",[2520,2540],[2640,2660],"LTE"],["DE-1and1","7",[2540,2550],[2660,2670],"NR"],["DE-o2","7",[2550,2570],[2670,2690],"LTE"],["DE-o2","38",[2570,2580],[2570,2580],""],["DE-vodafone","38",[2580,2605],[2580,2605],"LTE (TDD)"],["DE-telekom","38",[2605,2610],[2605,2610],""],["DE-o2","38",[2610,2620],[2610,2620],""],["DK-3","1",[1920,1940],[2110,2130],""],["DK-tdcyousee","1",[1940,1960],[2130,2150],""],["DK-telenorteliatt","1",[1960,1980],[2150,2170],""],["DK-3","3",null,[1825,1855],""],["DK-telenorteliatt","3",null,[1855,1880],""],["DK-tdcyousee","7",[2500,2520],[2620,2640],""],["DK-3","7",[2520,2530],[2640,2650],""],["DK-norlys","7",[2530,2550],[2650,2670],""],["DK-telenorteliatt","7",[2550,2570],[2670,2690],""],["DK-3","38",[2570,2595],[2570,2595],""],["DK-telenorteliatt","38",[2595,2605],[2595,2605],""],["DK-norlys","38",[2605,2620],[2605,2620],""],["DK-tdcyousee","40",[2300,2400],[2300,2400],""],["EE-tele2","1",[1920,1950],[2110,2140],""],["EE-telia","1",[1950,1965],[2140,2155],""],["EE-elisa","1",[1965,1980],[2155,2170],""],["EE-tele2","3",null,[1830.1,1854.9],""],["EE-elisa","3",null,[1855.1,1879.9],""],["EE-elisa","7",[2500,2520],[2620,2640],""],["EE-telia","7",[2520,2560],[2640,2680],""],["EE-elisa","7",[2560,2570],[2680,2690],""],["EE-elisa","38",[2575,2615],[2575,2615],""],["EE-tele2","40",[2300,2360],[2300,2360],""],["EE-bite","40",[2360,2390],[2360,2390],""],["ES-digi","1",[1920,1930],[2110,2120],""],["ES-masorange","1",[1930,1950],[2120,2140],""],["ES-vodafone","1",[1950,1965],[2140,2155],""],["ES-movistar","1",[1965,1980],[2155,2170],""],["ES-vodafone","3",null,[1825.1,1845.1],""],["ES-digi","3",null,[1845.1,1855.1],""],["ES-masorange","3",null,[1855.1,1879.9],""],["ES-movistar","7",[2500,2520],[2620,2640],""],["ES-masorange","7",[2520,2540],[2640,2660],""],["ES-vodafone","7",[2540,2555],[2660,2675],""],["ES-vodafone","7",[2555,2560],[2675,2680],""],["ES-euskaltel","7",[2560,2570],[2680,2690],""],["ES-masorange","7",[2560,2570],[2680,2690],""],["ES-movistar","7",[2560,2570],[2680,2690],""],["ES-rcablegalicia","7",[2560,2570],[2680,2690],""],["ES-telecableasturias","7",[2560,2570],[2680,2690],""],["ES-telecomcastillalamancha","7",[2560,2570],[2680,2690],""],["ES-vodafone","38",[2575,2595],[2575,2595],""],["ES-airenetworks","38",[2595,2605],[2595,2605],""],["ES-atriumtelecom","38",[2595,2605],[2595,2605],""],["ES-consorcioavanzadas","38",[2595,2605],[2595,2605],""],["ES-euskaltel","38",[2595,2605],[2595,2605],""],["ES-iberfibragestionancha","38",[2595,2605],[2595,2605],""],["ES-rcablegalicia","38",[2595,2605],[2595,2605],""],["ES-reddigitaltelecommunicat","38",[2595,2605],[2595,2605],""],["ES-telecableasturias","38",[2595,2605],[2595,2605],""],["ES-uteaire","38",[2595,2605],[2595,2605],""],["ES-airenetworks","38",[2605,2615],[2605,2615],""],["FI-landstelecom","1",[1920.3,1940.1],[2110.3,2130.1],""],["FI-elisa","1",[1920.3,1940.1],[2110.3,2130.1],""],["FI-dna","1",[1940.1,1959.9],[2130.1,2149.9],""],["FI-telia","1",[1959.9,1979.7],[2149.9,2169.7],""],["FI-telia","1",[1959.9,1979.7],[2149.9,2169.7],""],["FI-telia","3",null,[1805.1,1842.4],""],["FI-dna","3",null,[1830.1,1854.9],""],["FI-landstelecom","3",null,[1842.5,1880],""],["FI-elisa","3",null,[1855.1,1879.9],""],["FI-dna","7",[2500,2520],[2620,2640],""],["FI-telia","7",[2500,2505],[2620,2625],""],["FI-landstelecom","7",[2505,2510],[2625,2630],""],["FI-telia","7",[2510,2540],[2630,2660],""],["FI-telia","7",[2520,2545],[2640,2665],""],["FI-landstelecom","7",[2540,2570],[2660,2690],""],["FI-elisa","7",[2545,2570],[2665,2690],""],["FI-elisa","38",[2570,2620],[2570,2620],""],["FR-sfr","1",[1920.5,1935.3],[2110.5,2125.3],""],["FR-bouygues","1",[1935.3,1950.1],[2125.3,2140.1],""],["FR-free","1",[1950.1,1964.9],[2140.1,2154.9],""],["FR-orange","1",[1964.9,1979.7],[2154.9,2169.7],""],["FR-sfr","3",null,[1825,1845],""],["FR-free","3",null,[1845,1860],""],["FR-bouygues","3",null,[1860,1880],""],["FR-sfr","7",[2500,2515],[2620,2635],"LTE"],["FR-orange","7",[2515,2535],[2635,2655],"LTE"],["FR-bouygues","7",[2535,2550],[2655,2670],"LTE"],["FR-free","7",[2550,2570],[2670,2690],"LTE"],["GB-vodafonethree","1",[1920.3,1940.3],[2110.3,2130.3],""],["GB-vodafonethree","1",[1940.3,1949.7],[2130.3,2139.7],""],["GB-o2","1",[1949.7,1959.7],[2139.7,2149.7],""],["GB-ee","1",[1959.7,1979.7],[2149.7,2169.7],""],["GB-ee","3",null,[1831.7,1876.7],""],["GB-sal","3",null,[1876.7,1880],""],["GB-vodafonethree","7",[2500,2520],[2620,2640],""],["GB-ee","7",[2520,2570],[2640,2690],""],["GB-o2","38",[2570,2595],[2570,2595],""],["GB-o2","38",[2595,2620],[2595,2620],""],["GB-o2","40",[2350,2390],[2350,2390],"LTE (TDD)"],["GR-vodafone","1",[1920,1940],[2110,2130],""],["GR-nova","1",[1940,1960],[2130,2150],""],["GR-cosmote","1",[1960,1980],[2150,2170],""],["GR-vodafone","3",null,[1820,1845],""],["GR-cosmote","3",null,[1845,1880],""],["GR-vodafone","7",[2500,2520],[2620,2640],""],["GR-cosmote","7",[2520,2550],[2640,2670],""],["GR-nova","7",[2550,2570],[2670,2690],""],["GR-cosmote","38",[2575,2595],[2575,2595],""],["GR-vodafone","38",[2595,2615],[2595,2615],""],["HR-a1","1",[1920,1935],[2110,2125],""],["HR-telemach","1",[1935,1955],[2125,2145],""],["HR-hrvatskitelekom","1",[1955,1980],[2145,2170],""],["HR-telemach","3",null,[1835,1855],""],["HR-a1","3",null,[1855,1880],""],["HR-telemach","7",[2500,2520],[2620,2640],""],["HR-hrvatskitelekom","7",[2520,2545],[2640,2665],""],["HR-a1","7",[2545,2570],[2665,2690],""],["HU-telekom","1",[1920,1940],[2110,2130],""],["HU-yettel","1",[1940,1960],[2130,2150],""],["HU-oneexvodafone","1",[1960,1980],[2150,2170],""],["HU-telekom","3",null,[1825,1855],""],["HU-prom","3",null,[1855,1860],""],["HU-yettel","3",null,[1860,1880],""],["HU-telekom","7",[2500,2530],[2620,2650],""],["HU-oneexvodafone","7",[2530,2550],[2650,2670],""],["HU-yettel","7",[2550,2570],[2670,2690],""],["HU-oneexvodafone","38",[2575,2600],[2575,2600],""],["IE-three","1",[1920,1940],[2110,2130],""],["IE-vodafone","1",[1940,1960],[2130,2150],""],["IE-eir","1",[1960,1980],[2150,2170],""],["IE-vodafone","3",null,[1820,1845],""],["IE-three","3",null,[1845,1865],""],["IE-eir","3",null,[1865,1880],""],["IE-three","7",[2500,2535],[2620,2655],""],["IE-vodafone","7",[2535,2570],[2655,2690],""],["IE-imagine","38",[2570,2585],[2570,2585],""],["IE-vodafone","38",[2585,2615],[2585,2615],""],["IE-eir","40",[2300,2360],[2300,2360],""],["IE-imagine","40",[2360,2400],[2360,2400],""],["IS-sminn","1",[1920,1940],[2110,2130],""],["IS-nova","1",[1940,1960],[2130,2150],""],["IS-vodafonesn","1",[1960,1980],[2150,2170],""],["IS-vodafonesn","3",null,[1839.1,1859.1],""],["IS-nova","3",null,[1859.1,1879.1],""],["IS-sminn","7",[2500,2520],[2620,2640],""],["IS-vodafonesn","7",[2520,2540],[2640,2660],""],["IS-nova","7",[2540,2560],[2660,2680],""],["IS-yellowmobilebv","7",[2560,2570],[2680,2690],""],["IT-windtre","1",[1920,1940],[2110,2130],""],["IT-tim","1",[1940,1955],[2130,2145],""],["IT-iliad","1",[1955,1965],[2145,2155],""],["IT-vodafone","1",[1965,1980],[2155,2170],""],["IT-windtre","3",null,[1840,1860],""],["IT-vodafone","3",null,[1860,1880],""],["IT-iliad","7",[2510,2520],[2630,2640],""],["IT-vodafone","7",[2520,2535],[2640,2655],""],["IT-tim","7",[2535,2550],[2655,2670],""],["IT-windtre","7",[2550,2570],[2670,2690],""],["IT-windtre","38",[2570,2600],[2570,2600],""],["LI-fl1","1",[1920.5,1940.3],[2110.5,2130.3],""],["LI-swisscomfl","1",[1940.3,1959.9],[2130.3,2149.9],""],["LI-salt","1",[1959.9,1979.7],[2149.9,2169.7],""],["LI-salt","3",null,[1835.1,1865.1],""],["LI-fl1","7",[2500,2545],[2620,2665],""],["LI-salt","7",[2545,2565],[2665,2685],""],["LT-bite","1",[1920,1940],[2110,2130],""],["LT-telia","1",[1940,1960],[2130,2150],""],["LT-tele2","1",[1960,1980],[2150,2170],""],["LT-tele2","3",null,[1830,1855],""],["LT-bite","3",null,[1855,1880],""],["LT-tele2","7",[2500,2520],[2620,2640],""],["LT-telia","7",[2520,2540],[2640,2660],""],["LT-bite","7",[2540,2570],[2660,2690],""],["LT-bite","38",[2570,2620],[2570,2620],""],["LT-bite","40",[2310,2390],[2310,2390],""],["LU-post","1",[1920,1935],[2110,2125],""],["LU-orange","1",[1935,1950],[2125,2140],""],["LU-proximus","1",[1950,1965],[2140,2155],""],["LU-luxembourgonline","1",[1965,1980],[2155,2170],""],["LU-proximus","3",null,[1830,1855],""],["LU-post","3",null,[1855,1880],""],["LU-post","7",[2500,2520],[2620,2640],""],["LU-orange","7",[2520,2540],[2640,2660],""],["LU-proximus","7",[2540,2560],[2660,2680],""],["LV-lmt","1",[1920,1940],[2110,2130],""],["LV-bite","1",[1940,1960],[2130,2150],""],["LV-tele2","1",[1960,1980],[2150,2170],""],["LV-tele2","3",null,[1830.2,1855],""],["LV-bite","3",null,[1855,1880],""],["LV-lmt","7",[2500,2520],[2620,2640],""],["LV-tele2","7",[2520,2540],[2640,2660],""],["LV-bite","7",[2540,2560],[2660,2680],""],["LV-lmt","38",[2570,2620],[2570,2620],""],["MD-moldcell","1",[1920,1940],[2110,2130],""],["MD-orange","1",[1940,1960],[2130,2150],""],["MD-moldtelecom","1",[1960,1980],[2150,2170],""],["MD-moldcell","3",null,[1830,1855],""],["MD-moldtelecom","3",null,[1855,1880],""],["MD-moldtelecom","7",[2500,2520],[2620,2640],""],["MD-moldcell","7",[2520,2540],[2640,2660],""],["MD-orange","7",[2540,2560],[2660,2680],""],["ME-mtel","1",[1920,1940],[2110,2130],""],["ME-telekom","1",[1940,1960],[2130,2150],""],["ME-one","1",[1960,1980],[2150,2170],""],["ME-telekom","3",null,[1830,1855],""],["ME-mtel","3",null,[1855,1880],""],["ME-telekom","7",[2500,2520],[2620,2640],""],["ME-mtel","7",[2520,2555],[2640,2675],""],["ME-one","7",[2555,2570],[2675,2690],""],["ME-one","38",[2575,2595],[2575,2595],""],["ME-telekom","38",[2610,2615],[2610,2615],""],["MK-a1","1",[1930,1950],[2120,2140],""],["MK-telekom","1",[1950,1980],[2140,2170],""],["MK-telekom","3",null,[1840,1865],""],["MK-a1","3",null,[1865,1870],""],["MK-one","3",null,[1870,1880],""],["MT-go","1",[1920.3,1940.1],[2110.3,2130.1],""],["MT-melita","1",[1940.1,1959.9],[2130.1,2149.9],""],["MT-epic","1",[1959.9,1979.7],[2149.9,2169.7],""],["MT-epic","3",null,[1830,1855],""],["MT-go","7",[2500,2540],[2620,2660],""],["MT-epic","7",[2540,2570],[2660,2690],""],["MT-epic","38",[2570,2595],[2570,2595],""],["NL-vodafone","1",[1920,1940],[2110,2130],""],["NL-odido","1",[1940,1960],[2130,2150],""],["NL-kpn","1",[1960,1980],[2150,2170],""],["NL-vodafone","3",null,[1825,1845],""],["NL-odido","3",null,[1845,1875],""],["NL-vodafone","7",[2500,2530],[2620,2650],""],["NL-odido","7",[2530,2535],[2650,2655],""],["NL-kpn","7",[2535,2545],[2655,2665],""],["NL-odido","7",[2545,2565],[2665,2685],""],["NL-odido","7",null,[2685,2690],""],["NL-kpn","38",[2590,2620],[2590,2620],""],["NO-telia","1",[1920.3,1940.1],[2110.3,2130.1],""],["NO-telenor","1",[1940,1960],[2130,2150],""],["NO-telenor","1",[1940.1,1959.9],[2130.1,2149.9],""],["NO-telenormaritime","1",[1945,1950],[2135,2140],""],["NO-telia","1",[1959.9,1979.7],[2149.9,2169.7],""],["NO-ice","1",[1960,1980],[2150,2170],""],["NO-telia","3",null,[1825,1845],""],["NO-telia","3",null,[1840,1850],""],["NO-equinor","3",null,[1845,1865],""],["NO-telia","3",null,[1850,1860],""],["NO-ice","3",null,[1860,1880],""],["NO-telenor","3",null,[1860,1880],""],["NO-telenormaritime","3",null,[1865,1880],""],["NO-telia","7",[2500,2530],[2620,2650],""],["NO-telenor","7",[2530,2570],[2650,2690],""],["NO-ice","38",[2570,2620],[2570,2620],""],["PL-orange","1",[1920,1935],[2110,2125],""],["PL-tmobile","1",[1935,1950],[2125,2140],""],["PL-plus","1",[1950,1965],[2140,2155],""],["PL-play","1",[1965,1980],[2155,2170],""],["PL-tmobile","3",null,[1839.9,1852.5],""],["PL-plus","3",null,[1852.5,1854.9],""],["PL-orange","3",null,[1854.9,1864.9],""],["PL-tmobile","3",null,[1864.9,1872.3],""],["PL-plus","3",null,[1872.3,1879.9],""],["PL-plus","7",[2500,2520],[2620,2640],""],["PL-orange","7",[2520,2535],[2640,2655],""],["PL-tmobile","7",[2535,2550],[2655,2670],""],["PL-play","7",[2550,2570],[2670,2690],""],["PL-plus","38",[2570,2620],[2570,2620],""],["PT-vodafone","1",[1920.3,1940.1],[2110.3,2130.1],""],["PT-nos","1",[1940.1,1959.9],[2130.1,2149.9],""],["PT-meo","1",[1959.9,1979.7],[2149.9,2169.7],""],["PT-nos","3",null,[1825,1845],""],["PT-meo","3",null,[1845,1865],""],["PT-digi","3",null,[1865,1880],""],["PT-digi","7",[2500,2510],[2620,2630],""],["PT-vodafone","7",[2510,2530],[2630,2650],""],["PT-nos","7",[2530,2550],[2650,2670],""],["PT-meo","7",[2550,2570],[2670,2690],""],["PT-vodafone","38",[2570,2595],[2570,2595],""],["PT-digi","38",[2595,2620],[2595,2620],""],["RO-digi","1",[1920.3,1935.3],[2110.3,2125.3],""],["RO-telekom","1",[1935.3,1940],[2125.3,2130],""],["RO-digi","1",[1940,1950],[2130,2140],""],["RO-orange","1",[1950,1965],[2140,2155],""],["RO-vodafone","1",[1965,1980],[2155,2170],""],["RO-orange","3",null,[1835,1855],""],["RO-telekom","3",null,[1855,1865],""],["RO-digi","3",null,[1865,1880],""],["RO-digi","7",[2500,2510],[2620,2630],""],["RO-orange","7",[2510,2530],[2630,2650],""],["RO-digi","7",[2530,2570],[2650,2690],""],["RO-digi","38",[2570,2615],[2570,2615],""],["RS-mts","1",[1935,1950],[2125,2140],""],["RS-a1","1",[1950,1965],[2140,2155],""],["RS-yettel","1",[1965,1980],[2155,2170],""],["RS-mts","3",null,[1830,1855],""],["RS-a1","3",null,[1855,1880],""],["RS-mts","7",[2500,2520],[2620,2640],""],["RS-a1","7",[2520,2540],[2640,2660],""],["RS-yettel","7",[2540,2560],[2660,2680],""],["SE-tele2telenornet4mobility","1",[1920,1940],[2110,2130],""],["SE-tre","1",[1940,1960],[2130,2150],""],["SE-telia","1",[1960,1980],[2150,2170],""],["SE-tele2telenornet4mobility","3",null,[1840,1870],""],["SE-tre","3",null,[1870,1875],""],["SE-tele2telenornet4mobility","7",[2500,2530],[2620,2650],""],["SE-tre","7",[2530,2540],[2650,2660],""],["SE-telia","7",[2540,2570],[2660,2690],""],["SE-tre","38",[2570,2620],[2570,2620],""],["SE-teracom","40",[2300,2380],[2300,2380],""],["SI-a1","1",[1920,1935],[2110,2125],""],["SI-telemach","1",[1935,1950],[2125,2140],""],["SI-telekomslovenije","1",[1950,1970],[2140,2160],""],["SI-t2","1",[1970,1980],[2160,2170],""],["SI-telekomslovenije","3",null,[1835,1860],""],["SI-telemach","3",null,[1860,1880],""],["SI-telekomslovenije","7",[2500,2535],[2620,2655],""],["SI-a1","7",[2535,2570],[2655,2690],""],["SI-telekomslovenije","38",[2570,2595],[2570,2595],""],["SI-a1","38",[2595,2620],[2595,2620],""],["SK-orange","1",[1920,1935],[2110,2125],""],["SK-telekom","1",[1935,1955],[2125,2145],""],["SK-o2","1",[1955,1970],[2145,2160],""],["SK-4ka","1",[1970,1980],[2160,2170],""],["SK-orange","7",[2500,2530],[2620,2650],""],["SK-telekom","7",[2530,2570],[2650,2690],""],["SK-telekom","38",[2570,2620],[2570,2620],""],["UA-lifecell","1",[1920,1940],[2110,2130],""],["UA-kyivstar","1",[1940,1945],[2130,2135],""],["UA-vodafone","1",[1945,1965],[2135,2155],""],["UA-kyivstar","1",[1965,1980],[2155,2170],""],["UA-kyivstar","3",null,[1820,1845],""],["UA-vodafone","3",null,[1845,1865],""],["UA-kyivstar","3",null,[1865,1875],""],["UA-vodafone","3",null,[1875,1880],""],["UA-vodafone","7",[2510,2520],[2630,2640],""],["UA-kyivstar","7",[2520,2535],[2640,2655],""],["UA-lifecell","7",[2535,2545],[2655,2665],""],["UA-lifecell","7",[2565,2570],[2685,2690],""],["UA-vodafone","38",[2575,2610],[2575,2610],""],["UA-vodafone","40",[2305,2320],[2305,2320],""],["UA-kyivstar","40",[2355,2395],[2355,2395],""],["XK-ipko","1",[1920,1940],[2110,2130],""],["XK-mts","1",[1940.1,1950.1],[2130.1,2140.1],""],["XK-vala","1",[1960,1980],[2150,2170],""],["XK-mts","3",null,[1830,1845],""],["XK-vala","3",null,[1855,1880],""]],"laender":["AL","AT","BA","BE","BG","CH","CZ","DE","DK","EE","ES","FI","FR","GB","GR","HR","HU","IE","IS","IT","LI","LT","LU","LV","MD","ME","MK","MT","NL","NO","PL","PT","RO","RS","SE","SI","SK","UA","XK"]}};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const h = (tag, attr = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "style") e.style.cssText = v; else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v); }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e; };
+const PALETTE = [["Red","#ff1f1f"],["Orange","#ff7a00"],["Yellow","#ffd400"],["Lime","#9dff00"],["Green","#00e070"],["Turquoise","#00e5c8"],["Cyan","#00c8ff"],["Blue","#1e5bff"],["Indigo","#5b3bff"],["Violet","#a020ff"],["Magenta","#ff2bd6"],["Pink","#ff6b9a"]];
+const ART = { bt:{n:"Bluetooth",e:"ᛒ"}, wlan:{n:"Wi-Fi",e:"📶"}, zigbee:{n:"Zigbee/Thread",e:"⬡"}, analog:{n:"Analog video",e:"📺"}, bereich:{n:"Any signal in range",e:"〰️"}, alles:{n:"Everything",e:"✳️"} };
+const FUNDART = { bt:["ᛒ","Bluetooth"], wlan:["📶","Wi-Fi"], zigbee:["⬡","Zigbee"], analog:["📺","analog video"], sonst:["·","unknown"] };
+const EMPF = TAB ? TAB.empfang : {lo:1842,hi:2730,sicher:2130};
+
+let K = null, K0 = "", S = {}, LB = null, wf = [], wfZeit = [], ansicht = "ism", lockAlt;
+const lang = (() => { try { return localStorage.getItem("eb.theme"); } catch { return null; } })();
+if (lang) document.documentElement.dataset.theme = lang;
+{ const t = new URLSearchParams(location.search).get("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; }
+$("#thema").onclick = () => { const d = document.documentElement, n = d.dataset.theme === "light" ? "dark" : d.dataset.theme === "dark" ? "light" : (matchMedia("(prefers-color-scheme: light)").matches ? "dark" : "light"); d.dataset.theme = n; try { localStorage.setItem("eb.theme", n); } catch {} };
+
+function toast(t, ms = 2500) { const e = h("div", {class:"toast"}, t); document.body.append(e); setTimeout(() => e.remove(), ms); }
+async function api(pfad, opt = {}) { const r = await fetch(pfad, opt); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = { text: t }; } if (!r.ok) throw new Error(j.fehler || t || r.status); return j; }
+const fmtDauer = s => s >= 3600 ? `${(s/3600).toFixed(s%3600?1:0)} h` : s >= 60 ? `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} min` : `${s} s`;
+const fmt = { sek: v => `${(v/1000).toFixed(1)} s`, dauer: v => +v === 0 ? "never" : fmtDauer(+v), min: v => +v === 0 ? "never" : `${v} min`, verst: v => +v < 0 ? "automatic" : `level ${v}` };
+const mhz = v => `${(+v).toFixed(+v % 1 ? 1 : 0)} MHz`;
+const hexRgb = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16));
+
+/* ---------- Konfiguration ---------- */
+function geaendert() { const d = JSON.stringify(K) !== K0; $("#speichern").disabled = !d; $("#verwerfen").disabled = !d; $("#fusstext").textContent = d ? "Unsaved changes — the lamp reacts only after you save." : "All saved."; }
+function felderFuellen() {
+  for (const el of $$("[data-k]")) {
+    const k = el.dataset.k, v = K[k];
+    if (el.classList.contains("segment")) { for (const b of el.children) b.classList.toggle("an", String(v) === b.dataset.v); continue; }
+    if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? "";
+    zeigeWert(el);
+  }
+  betriebText(); matrix();
+}
+function zeigeWert(el) { if (!el.dataset.w) return; const v = el.value; $("#" + el.dataset.w).textContent = el.dataset.f ? fmt[el.dataset.f](+v) : v + (el.dataset.e || ""); }
+function betriebText() {
+  const t = { 1: "The lamp stays on Wi-Fi and listens in between. This page is always reachable.", 0: "After power-on this page is reachable; then the lamp listens without Wi-Fi.", 2: "The lamp listens at once and for good. Reachable only via the 3×/7× switch trick." };
+  $("#betrieb_text").textContent = t[K.betrieb] || ""; $(".nur-wechsel").classList.toggle("versteckt", +K.betrieb !== 0);
+}
+for (const el of $$("[data-k]")) {
+  if (el.classList.contains("segment")) { el.onclick = e => { const b = e.target.closest("button"); if (!b) return; K[el.dataset.k] = +b.dataset.v; felderFuellen(); geaendert(); }; continue; }
+  el.addEventListener("input", () => { const k = el.dataset.k; K[k] = el.type === "checkbox" ? el.checked : (el.type === "range" || el.dataset.zahl) ? +el.value : el.value; zeigeWert(el); if (k === "betrieb") betriebText(); if (k === "hell") vorschauHell(); geaendert(); });
+}
+let vh; function vorschauHell() { clearTimeout(vh); vh = setTimeout(() => { const r = K.regeln.find(r => r.an); api("/api/vorschau", {method:"POST", body: JSON.stringify({farbe: r ? r.farbe : "#7b5cff", ms: 1500})}).catch(()=>{}); }, 150); }
+
+async function laden() { K = await api("/api/konfig"); K0 = JSON.stringify(K); felderFuellen(); geaendert(); $("#mdns").textContent = `Reachable as http://${K.name}.local`; }
+$("#speichern").onclick = async () => { try { $("#speichern").disabled = true; await api("/api/konfig", {method:"POST", body: JSON.stringify(K)}); K0 = JSON.stringify(K); geaendert(); toast("Saved — the lamp now works with the new rules."); } catch (e) { toast("Error: " + e.message, 5000); geaendert(); } };
+$("#verwerfen").onclick = () => { K = JSON.parse(K0); felderFuellen(); geaendert(); };
+window.addEventListener("beforeunload", e => { if (K && JSON.stringify(K) !== K0) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- Farbmatrix ---------- */
+function regelText(r) {
+  const b = r.art === "alles" ? "everywhere" : r.von === r.bis ? mhz(r.von) : `${mhz(r.von).replace(" MHz","")}–${mhz(r.bis)}`;
+  return `${ART[r.art]?.n || r.art} · ${b}${r.von < EMPF.sicher && r.art !== "alles" ? " · untested" : ""}`;
+}
+function matrix() {
+  const t = $("#matrix"); t.replaceChildren();
+  const km = S.lock === false && +K.ausgabe === 1;
+  t.append(h("thead", {}, h("tr", {}, h("th", {style:"text-align:left"}, "Signal"), km ? h("th", {class:"farbzelle breit", colspan: PALETTE.length, style:"text-align:left"}, "Strip") : PALETTE.map(([n]) => h("th", {class:"farbzelle breit", title:n}, "")), h("th", {}, "Brightness"), h("th", {}, "Sensitivity"), h("th", {}, "On"), h("th", {}, ""))));
+  const tb = h("tbody"); t.append(tb);
+  if (!K.regeln.length) tb.append(h("tr", {}, h("td", {colspan: 17, class:"leerzeile"}, "No signals yet. Add one above.")));
+  const kanalmodus = S.lock === false && +K.ausgabe === 1;
+  const kanalwahl = r => h("select", {class:"kanalsel", onchange: e => { r.kanal = +e.target.value; geaendert(); }},
+    [0,1,2,3,4,5].map(c => h("option", {value:c, selected: (r.kanal || 0) === c}, c ? `Output ${c}` : "no output")));
+  K.regeln.forEach((r, i) => {
+    const farbknopf = ([n, c]) => h("button", {class: "farbe" + (r.farbe.toLowerCase() === c ? " an" : ""), style:`--c:${c}`, title:n, "aria-label":`${r.name}: ${n}`,
+      onclick: () => { r.farbe = c; matrix(); geaendert(); api("/api/vorschau", {method:"POST", body: JSON.stringify({farbe:c, ms:1200})}).catch(()=>{}); }});
+    const tr = h("tr", {class: r.an ? "" : "aus"},
+      h("td", {class:"kopfzelle"}, h("div", {class:"zeilenkopf"}, h("div", {class:"icon", style:`box-shadow:0 0 14px -2px ${r.farbe};border-color:${r.farbe}`}, ART[r.art]?.e || "·"),
+        h("div", {class:"n"}, h("b", {title:r.name}, r.name), h("span", {}, regelText(r)), h("div", {class:"pegel"}, h("i", {id:"pg" + i, style:`background:${r.farbe}`}))))),
+      ...(kanalmodus ? [h("td", {class:"farbzelle breit", colspan: PALETTE.length, style:"text-align:left"}, kanalwahl(r)), h("td", {class:"farbreihe"}, kanalwahl(r))]
+                     : [PALETTE.map(p => h("td", {class:"farbzelle breit"}, farbknopf(p))), h("td", {class:"farbreihe"}, PALETTE.map(farbknopf))]),
+      h("td", {class:"reglerzelle", "data-l":"Brightness"}, h("input", {type:"range", class:"regler", min:5, max:100, value:r.hell ?? 100, title:"How bright this rule makes the lamp", oninput: e => { r.hell = +e.target.value; geaendert(); }})),
+      h("td", {class:"reglerzelle", "data-l":"Sensitivity"}, h("input", {type:"range", class:"regler", min:6, max:30, step:1, value: 36 - r.schwelle, title:"Sensitivity (right = reacts to weak signals too)", oninput: e => { r.schwelle = 36 - +e.target.value; geaendert(); }})),
+      h("td", {class:"schaltzelle"}, h("input", {type:"checkbox", class:"schalter", checked: r.an, onchange: e => { r.an = e.target.checked; matrix(); geaendert(); }})),
+      h("td", {class:"mehrzelle"}, h("button", {class:"mehr", title:"Settings", onclick: () => regelBearbeiten(i)}, "⋯")));
+    tb.append(tr);
+  });
+}
+$("#neu").onclick = () => auswahl();
+
+/* ---------- Auswahl (wie die ESPsoup-App) ---------- */
+let dlgReiter = "signale", mobLand = (() => { try { return localStorage.getItem("eb.country"); } catch { return null; } })() || "DE", mobRicht = "dl";
+function neueRegel(r) {
+  if (K.regeln.length >= 8) { toast("At most 8 signals at once."); return; }
+  K.regeln.push(Object.assign({ an: true, schwelle: 12, spanne: 30, dauer: 0, hell: 100, quelle: "" }, r));
+  $("#dlg").close(); matrix(); geaendert(); toast(`“${r.name}” added — pick a colour and save.`);
+}
+function auswahl() {
+  const d = $("#dlg"); $("#dlg_titel").textContent = "Add a signal";
+  const reiter = [["signale","Radio signals"],["wlan","Wi-Fi channel"],["fpv","FPV / video"],["mobil","Mobile networks"],["eigen","Custom range"]];
+  $("#dlg_reiter").replaceChildren(...reiter.map(([k, n]) => h("button", {class: dlgReiter === k ? "an" : "", onclick: () => { dlgReiter = k; auswahl(); }}, n)));
+  const c = $("#dlg_inhalt"); c.replaceChildren();
+  if (dlgReiter === "signale") {
+    const gruppen = {}; for (const v of TAB.vorlagen) (gruppen[v.gruppe] ||= []).push(v);
+    for (const [g, l] of Object.entries(gruppen)) {
+      c.append(h("div", {class:"gruppe"}, g), h("div", {class:"liste"}, l.map(v => h("button", {class:"wahl", title: v.wie, onclick: () => neueRegel({ name: v.name, art: v.art, von: v.von, bis: v.bis, farbe: v.farbe, quelle: v.id })},
+        h("span", {class:"e"}, v.e || ART[v.art]?.e), h("span", {}, h("b", {}, v.name), h("span", {}, `${ART[v.art].n} · ${v.von}–${v.bis} MHz`))))));
+    }
+    c.append(h("p", {class:"klein sehrleise"}, "The lamp classifies by shape and position (width, channel grid, duration) — it never decodes contents. “Any signal in range” reacts to everything in that range."));
+  } else if (dlgReiter === "wlan") {
+    c.append(h("p", {class:"klein leise"}, "Only Wi-Fi on one channel — your own network, for example."),
+      h("div", {class:"kanaele"}, TAB.wlan.map(w => h("button", {class:"kanal", onclick: () => neueRegel({ name: `Wi-Fi channel ${w.kanal}`, art: "wlan", von: w.mhz - 3, bis: w.mhz + 3, farbe: "#00e070", quelle: "wlan" + w.kanal })}, h("b", {}, w.kanal), h("span", {}, `${w.mhz} MHz`)))),
+      h("button", {class:"wahl", style:"margin-top:12px", onclick: () => neueRegel({ name: "Wi-Fi (all channels)", art: "wlan", von: 2400, bis: 2484, farbe: "#00e070", quelle: "wifi24" })}, h("span", {class:"e"}, "📶"), h("span", {}, h("b", {}, "All Wi-Fi channels"), h("span", {}, "2400–2484 MHz"))));
+  } else if (dlgReiter === "fpv") {
+    c.append(h("p", {class:"klein leise"}, "Analog video transmitters (FPV, wireless cameras). The lamp spots the wandering FM signal and how continuously it transmits."),
+      h("div", {class:"kanaele"}, TAB.fpv.map(f => h("button", {class:"kanal", onclick: () => neueRegel({ name: `FPV ${f.kanal} (${f.mhz} MHz)`, art: "analog", von: f.mhz - 10, bis: f.mhz + 10, farbe: "#ff2bd6", dauer: 0.3, quelle: "fpv-" + f.kanal })}, h("b", {}, f.kanal), h("span", {}, `${f.mhz} MHz`)))),
+      h("div", {class:"gruppe"}, "Not receivable with the ESP32-C3"),
+      TAB.nicht.map(n => h("div", {class:"wahl aus"}, h("span", {class:"e"}, "🚫"), h("span", {}, h("b", {}, n.name), h("span", {}, n.grund)))));
+  } else if (dlgReiter === "mobil") mobil(c);
+  else if (dlgReiter === "eigen") {
+    const von = h("input", {type:"number", min: EMPF.lo, max: EMPF.hi, value: 2400}), bis = h("input", {type:"number", min: EMPF.lo, max: EMPF.hi, value: 2484}), art = h("select", {}, Object.entries(ART).map(([k, v]) => h("option", {value:k, selected: k === "bereich"}, v.n))), name = h("input", {type:"text", value:"My range"});
+    c.append(h("div", {class:"felder"}, h("div", {class:"feld"}, h("label", {}, "Name"), name), h("div", {class:"feld"}, h("label", {}, "From (MHz)"), von), h("div", {class:"feld"}, h("label", {}, "To (MHz)"), bis), h("div", {class:"feld"}, h("label", {}, "React to"), art)),
+      h("p", {class:"klein sehrleise"}, `Receivable ${EMPF.lo}–${EMPF.hi} MHz, below ${EMPF.sicher} MHz untested. You can also drag a range in the spectrum.`),
+      h("button", {class:"knopf haupt", onclick: () => neueRegel({ name: name.value || "Range", art: art.value, von: Math.min(+von.value, +bis.value), bis: Math.max(+von.value, +bis.value), farbe: "#ff7a00", quelle: "eigen" })}, "Add"));
+  }
+  if (!d.open) d.showModal();
+}
+function mobil(c) {
+  const M = TAB.mobil, namen = { AT:"Austria", BE:"Belgium", BG:"Bulgaria", CH:"Switzerland", CY:"Cyprus", CZ:"Czechia", DE:"Germany", DK:"Denmark", EE:"Estonia", ES:"Spain", FI:"Finland", FR:"France", GB:"United Kingdom", GR:"Greece", HR:"Croatia", HU:"Hungary", IE:"Ireland", IS:"Iceland", IT:"Italy", LT:"Lithuania", LU:"Luxembourg", LV:"Latvia", MT:"Malta", NL:"Netherlands", NO:"Norway", PL:"Poland", PT:"Portugal", RO:"Romania", SE:"Sweden", SI:"Slovenia", SK:"Slovakia", UA:"Ukraine", RS:"Serbia", BA:"Bosnia and Herzegovina", ME:"Montenegro", MK:"North Macedonia", AL:"Albania", XK:"Kosovo", MD:"Moldova", LI:"Liechtenstein", UK:"United Kingdom" };
+  const land = h("select", {onchange: e => { mobLand = e.target.value; try { localStorage.setItem("eb.country", mobLand); } catch {} auswahl(); }}, M.laender.sort((a, b) => (namen[a] || a).localeCompare(namen[b] || b)).map(l => h("option", {value:l, selected: l === mobLand}, `${namen[l] || l} (${l})`)));
+  const richt = h("div", {class:"segment"}, [["ul","Uplink (phones)"],["dl","Downlink (towers)"]].map(([k, n]) => h("button", {class: mobRicht === k ? "an" : "", onclick: () => { mobRicht = k; auswahl(); }}, n)));
+  c.append(h("div", {class:"mobkopf"}, land, richt),
+    h("p", {class:"klein leise", style:"margin:4px 0 0"}, mobRicht === "ul" ? "Uplink: phones transmitting nearby — short bursts, the lamp flashes with every call or data transfer." : "Downlink: the cell towers — always on air, the lamp shows the field strength of your network."));
+  const ink = hex => { const v = parseInt((hex || "#667").slice(1), 16); return (0.299*(v>>16) + 0.587*((v>>8)&255) + 0.114*(v&255)) / 255 > 0.6 ? "#111" : "#fff"; };
+  const init = n => { const s = String(n || "?").trim(); if (s.length <= 3) return s; const c = s.replace(/[^A-Z0-9&]/g, ""); return c.length >= 2 && c.length <= 3 ? c : s[0].toUpperCase(); };
+  const badge = op => { const b = M.betreiber[op]; return h("span", {class:"badge", style:`background:${b[1]};color:${ink(b[1])}`}, init(b[0])); };
+  const baender = {};
+  for (const [op, band, ul, dl, tech] of M.zuteilungen) {
+    if (M.betreiber[op][2] !== mobLand) continue;
+    const bd = M.baender[band], tdd = bd.duplex === "TDD", r = tdd ? (dl || ul) : mobRicht === "ul" ? ul : dl;
+    if (!r) continue;
+    (baender[band] ||= { bd, items: [] }).items.push({ op, r, tech });
+  }
+  const liste = Object.entries(baender).sort((a, b) => a[1].items[0].r[0] - b[1].items[0].r[0]);
+  if (!liste.length) c.append(h("p", {class:"leise"}, "For this country and direction no block lies in the ESP32-C3’s receive range."));
+  const regelVon = (titel, r, ops, tdd) => neueRegel({ name: titel, art: "bereich", von: Math.max(r[0], EMPF.lo), bis: Math.min(r[1], EMPF.hi), farbe: mobRicht === "ul" && !tdd ? "#ff1f1f" : "#ffd400", dauer: mobRicht === "dl" || tdd ? 0 : 0, quelle: "mobil-" + ops.join("+") });
+  for (const [band, { bd, items }] of liste) {
+    const tdd = bd.duplex === "TDD", ganz = [Math.min(...items.map(i => i.r[0])), Math.max(...items.map(i => i.r[1]))];
+    const zeile = (titel, sub, r, ops) => { const unsicher = r[0] < EMPF.sicher; return h("button", {class:"mobzeile", onclick: () => regelVon(`${titel} · ${bd.name.split(" (")[0]}${tdd ? "" : mobRicht === "ul" ? " uplink" : " downlink"}`, r, ops, tdd)},
+      h("span", {class:"badges"}, ops.slice(0, 4).map(badge)), h("span", {class:"tx"}, h("b", {}, titel, unsicher ? h("span", {class:"ungeprueft"}, "untested") : null), h("span", {}, sub)), h("span", {class:"mono klein"}, `${r[0]}–${r[1]} MHz`)); };
+    const grp = h("div", {class:"mobband"}, h("h4", {}, bd.name + (tdd ? " · TDD (up + down)" : "")));
+    if (items.length > 1) grp.append(zeile("whole band", "all operators", ganz, items.map(i => i.op)));
+    for (const it of items) grp.append(zeile(M.betreiber[it.op][0], [`${(it.r[1] - it.r[0]).toFixed(0)} MHz`, it.tech].filter(Boolean).join(" · "), it.r, [it.op]));
+    c.append(grp);
+  }
+  c.append(h("p", {class:"klein sehrleise"}, `Source: public regulator and auction data from the ESPsoup app, as of ${M.stand}. The ESP32-C3 receives ${EMPF.lo}–${EMPF.hi} MHz; below ${EMPF.sicher} MHz reception is untested. Bands 8, 20, 28 and 5G n78 are out of range.`));
+}
+function regelBearbeiten(i) {
+  const r = K.regeln[i], d = $("#dlg"); $("#dlg_titel").textContent = r.name; $("#dlg_reiter").replaceChildren();
+  const c = $("#dlg_inhalt"); c.replaceChildren();
+  const f = (lab, el, klein) => h("div", {class:"feld"}, h("label", {}, lab), el, klein ? h("small", {}, klein) : null);
+  const name = h("input", {type:"text", value:r.name, maxlength:39}), von = h("input", {type:"number", value:r.von, min:EMPF.lo, max:EMPF.hi, step:0.5}), bis = h("input", {type:"number", value:r.bis, min:EMPF.lo, max:EMPF.hi, step:0.5});
+  const art = h("select", {}, Object.entries(ART).map(([k, v]) => h("option", {value:k, selected:k === r.art}, v.n)));
+  const schw = h("input", {type:"number", value:r.schwelle, min:3, max:60, step:0.5}), span = h("input", {type:"number", value:r.spanne, min:3, max:80}), dauer = h("input", {type:"number", value:Math.round(r.dauer * 100), min:0, max:100});
+  const farbe = h("input", {type:"color", value:r.farbe});
+  c.append(h("div", {class:"felder"}, f("Name", name), f("React to", art), f("From (MHz)", von), f("To (MHz)", bis),
+    f("Threshold (dB above noise)", schw, "Below this the lamp stays off."), f("Span (dB to full brightness)", span, "The smaller, the sooner it is fully bright."),
+    f("Present at least (%)", dauer, "0 = short packets count too; 50 = continuous transmitters only (FPV, cell tower)."), f("Custom colour", farbe)),
+    h("div", {style:"display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"},
+      h("button", {class:"knopf haupt", onclick: () => { Object.assign(r, { name: name.value || r.name, art: art.value, von: Math.min(+von.value, +bis.value), bis: Math.max(+von.value, +bis.value), schwelle: +schw.value, spanne: +span.value, dauer: Math.min(1, Math.max(0, +dauer.value / 100)), farbe: farbe.value }); d.close(); matrix(); geaendert(); }}, "Apply"),
+      h("button", {class:"knopf", onclick: () => { if (i > 0) { K.regeln.splice(i - 1, 0, K.regeln.splice(i, 1)[0]); d.close(); matrix(); geaendert(); } }}, "↑ Move up"),
+      h("button", {class:"knopf", style:"color:var(--schlecht)", onclick: () => { K.regeln.splice(i, 1); d.close(); matrix(); geaendert(); }}, "Remove")));
+  if (!d.open) d.showModal();
+}
+$("#dlg_zu").onclick = () => $("#dlg").close();
+$("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
+
+/* ---------- Äther: Wasserfall + Kurve ---------- */
+function bereich() {
+  if (ansicht === "ism") return [2390, 2500];
+  let lo = 2390, hi = 2500;
+  for (const r of K?.regeln || []) if (r.an && r.art !== "alles") { lo = Math.min(lo, r.von - 5); hi = Math.max(hi, r.bis + 5); }
+  return [Math.max(EMPF.lo, lo), Math.min(EMPF.hi, hi)];
+}
+$("#ansicht").onclick = e => { const b = e.target.closest("button"); if (!b) return; ansicht = b.dataset.v; for (const x of $("#ansicht").children) x.classList.toggle("an", x === b); wf = []; zeichnen(); };
+const FARBSKALA = v => { const t = Math.max(0, Math.min(1, v / 40)); const r = Math.round(255 * Math.min(1, t * 2.2)), g = Math.round(255 * Math.max(0, t * 1.6 - .5)), b = Math.round(120 + 135 * Math.sin(Math.PI * Math.min(1, t * 1.4))); return [r * .9, g, Math.max(30, b * (1 - t * .6))]; };
+function canvasVorbereiten(cv) { const dpr = devicePixelRatio || 1, w = cv.clientWidth, hh = cv.clientHeight; if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); } const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, w, hh]; }
+function zeichnen() {
+  const [lo, hi] = bereich(), x = (f, w) => (f - lo) / (hi - lo) * w;
+  // Achse
+  const schritte = hi - lo > 200 ? 100 : hi - lo > 60 ? 20 : 10, ax = $("#achse"); ax.replaceChildren();
+  for (let f = Math.ceil(lo / schritte) * schritte; f <= hi; f += schritte) ax.append(h("span", {}, f));
+  // Wasserfall
+  const [c, w, hh] = canvasVorbereiten($("#wasserfall"));
+  c.fillStyle = "#04040a"; c.fillRect(0, 0, w, hh);
+  const zh = hh / 40;
+  wf.slice(-40).reverse().forEach((zeile, j) => { for (const [m, snr] of zeile) { if (m < lo || m > hi) continue; const [r, g, b] = FARBSKALA(snr); c.fillStyle = `rgb(${r|0},${g|0},${b|0})`; c.fillRect(x(m, w), j * zh, Math.max(1, w / (hi - lo)) + .5, zh + .5); } });
+  // Regelbereiche als Bänder oben
+  (K?.regeln || []).forEach(r => { if (!r.an) return; const a = r.art === "alles" ? lo : r.von, b = r.art === "alles" ? hi : r.bis; c.fillStyle = r.farbe; c.globalAlpha = .9; c.fillRect(x(a, w), 0, Math.max(2, x(b, w) - x(a, w)), 3); c.globalAlpha = 1; });
+  // Kurve
+  const [k, w2, h2] = canvasVorbereiten($("#kurve"));
+  k.fillStyle = "#04040a"; k.fillRect(0, 0, w2, h2);
+  // nicht empfangbar schraffieren
+  k.fillStyle = "#ffffff08"; if (lo < EMPF.sicher) k.fillRect(0, 0, x(Math.min(hi, EMPF.sicher), w2), h2);
+  k.strokeStyle = "#ffffff12"; for (const db of [10, 20, 30, 40]) { const y = h2 - db / 50 * h2; k.beginPath(); k.moveTo(0, y); k.lineTo(w2, y); k.stroke(); }
+  for (const r of K?.regeln || []) { if (!r.an || r.art === "alles") continue; k.fillStyle = r.farbe + "22"; k.fillRect(x(r.von, w2), 0, x(r.bis, w2) - x(r.von, w2), h2); }
+  const letzte = wf[wf.length - 1] || [], spitze = {};
+  for (const z of wf.slice(-12)) for (const [m, s] of z) spitze[m] = Math.max(spitze[m] || 0, s);
+  k.beginPath(); k.moveTo(0, h2);
+  const pk = Object.keys(spitze).map(Number).sort((a, b) => a - b);
+  for (const m of pk) { if (m < lo || m > hi) continue; k.lineTo(x(m, w2), h2 - Math.min(50, spitze[m]) / 50 * h2); }
+  k.lineTo(w2, h2); k.closePath();
+  const grad = k.createLinearGradient(0, 0, 0, h2); grad.addColorStop(0, "#b39dffcc"); grad.addColorStop(1, "#7b5cff11"); k.fillStyle = grad; k.fill();
+  for (const [m, s] of letzte) { if (m < lo || m > hi || s < 1) continue; k.fillStyle = "#fff"; k.fillRect(x(m, w2), h2 - Math.min(50, s) / 50 * h2, 1.5, 1.5); }
+  // Störtöne
+  for (const [m] of LB?.stoertoene || []) { if (m < lo || m > hi) continue; k.fillStyle = "#ffb02088"; k.fillRect(x(m, w2) - .5, h2 - 8, 1.5, 8); }
+}
+// Bereich aufziehen → eigene Regel
+(() => { const el = $("#aether"), z = $("#zieh"); let a = null;
+  const f = e => { const r = el.getBoundingClientRect(), [lo, hi] = bereich(); return lo + (Math.min(Math.max(e.clientX - r.left, 0), r.width) / r.width) * (hi - lo); };
+  el.addEventListener("pointerdown", e => { a = f(e); el.setPointerCapture(e.pointerId); z.style.display = "block"; });
+  el.addEventListener("pointermove", e => { if (a == null) return; const [lo, hi] = bereich(), b = f(e), r = el.getBoundingClientRect(); z.style.left = (Math.min(a, b) - lo) / (hi - lo) * r.width + "px"; z.style.width = Math.abs(b - a) / (hi - lo) * r.width + "px"; });
+  el.addEventListener("pointerup", e => { if (a == null) return; const b = f(e), v = Math.round(Math.min(a, b)), bb = Math.round(Math.max(a, b)); a = null; z.style.display = "none"; if (bb - v < 1) return;
+    dlgReiter = "eigen"; auswahl(); const ins = $$("#dlg_inhalt input"); ins[0].value = `Range ${v}–${bb} MHz`; ins[1].value = v; ins[2].value = bb; }); })();
+
+/* ---------- Abfragen ---------- */
+function chips() {
+  const z = S.zustand, txt = { einrichten: "Setup", lauschen: "listening", fenster: "Wi-Fi window", probe: "test run", misch: "listening + Wi-Fi", rettung: "rescue" }[z] || z || "?";
+  const lauscht = ["lauschen", "probe", "misch"].includes(z);
+  const c = $("#chips"); c.replaceChildren(...[
+    h("span", {class:"chip"}, h("span", {class:"punkt" + (lauscht ? " an" : z === "rettung" ? " warn" : "")}), h("b", {}, txt)),
+    S.lauschen_in_s ? h("span", {class:"chip"}, `listens in ${fmtDauer(S.lauschen_in_s)}`) : null,
+    h("span", {class:"chip mono"}, S.ip || "-"),
+    S.rssi ? h("span", {class:"chip"}, `Wi-Fi ${S.rssi} dBm`) : null,
+    lauscht && S.aufnahmen_s ? h("span", {class:"chip"}, `${S.aufnahmen_s} looks/s`) : null,
+    S.zeit ? h("span", {class:"chip", title:`Clock from ${S.zeit_quelle || "NTP"}`}, "🕒 " + new Date(S.zeit * 1000).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})) : null].filter(Boolean));
+  if (S.led) { const [r, g, b, w] = S.led, gamma = v => Math.round(255 * Math.pow(Math.min(1, v), 0.6)); const farbe = w > 0.01 ? `rgb(${gamma(w)},${gamma(w*.78)},${gamma(w*.45)})` : r + g + b > 0.01 ? `rgb(${gamma(r)},${gamma(g)},${gamma(b)})` : "#26263a"; document.documentElement.style.setProperty("--lampe", farbe); }
+  const hin = $("#hinweise"); hin.replaceChildren();
+  if (S.lock !== undefined) {
+    if (S.lock !== lockAlt) { lockAlt = S.lock; if (K) matrix(); }   // Gerät erkannt → Matrix passend zeichnen
+    for (const el of $$(".nur-lock")) el.classList.toggle("versteckt", S.lock === false);
+    for (const el of $$(".nur-kanalwahl")) el.classList.toggle("versteckt", S.lock !== false);
+    for (const el of $$(".nur-kanal")) el.classList.toggle("versteckt", !(S.lock === false && +K?.ausgabe === 1));
+  }
+  if (z === "einrichten" && +K?.betrieb === 0) hin.append(h("div", {class:"hinweis"}, "Alternating mode: while this page is open, the lamp stays on Wi-Fi and does not listen. ", h("button", {class:"knopf klein", onclick: () => api("/api/lauschen", {method:"POST"}).then(() => toast("The lamp is listening now — this page is back in the next Wi-Fi window.", 6000))}, "Listen now"), " ", h("button", {class:"knopf klein", onclick: probe}, "Test run 10 s")));
+  if (z === "probe") hin.append(h("div", {class:"hinweis"}, `Test run — the lamp listens for ${S.probe_rest_s} more seconds, then this page is back.`));
+  if (S.sperre > 0) hin.append(h("div", {class:"sicher"}, h("span", {class:"ic"}, "!"), h("span", {}, h("b", {}, "Safety lock triggered "), `${S.sperre}× — the firmware blocked RGB and white from running together. Please report this.`)));
+  if (z === "rettung") hin.append(h("div", {class:"hinweis"}, "Rescue mode: firmware update and settings only. A restart ends it."));
+  $("#sysinfo").textContent = `Firmware ${S.gebaut || "?"} · slot ${S.slot} · free ${Math.round((S.heap || 0) / 1024)} KB (min ${Math.round((S.heap_min || 0) / 1024)} KB)\nCaptures ${S.aufnahmen} · errors ${S.fehler} · analysis ${((S.analyse_us || 0) / 1000).toFixed(1)} ms (FFT ${((S.fft_us || 0) / 1000).toFixed(1)}) · centres ${(S.plan || []).join(", ")} MHz · uptime ${fmtDauer(S.laufzeit_s || 0)}`;
+}
+async function status() { try { S = await api("/api/status"); chips(); } catch { $("#chips").replaceChildren(h("span", {class:"chip"}, h("span", {class:"punkt warn"}), "Lamp not reachable (maybe listening)")); } }
+async function lauschbild() {
+  try {
+    LB = await api("/api/lauschbild?leeren=1");
+    wf.push(LB.spektrum.map(([m, s]) => [m, s])); if (wf.length > 60) wf.shift();
+    wfZeit.push(LB.zeit > 1700000000 ? LB.zeit * 1000 : Date.now()); if (wfZeit.length > 60) wfZeit.shift();
+    { const z = $("#zeitachse"), f = t => new Date(t).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+      const n = Math.min(wf.length, 40); z.replaceChildren(h("span", {}, f(wfZeit[wfZeit.length - 1])), n > 1 ? h("span", {}, f(wfZeit[wfZeit.length - n])) : null); }
+    const box = $("#funde"), jetzt = Date.now();
+    const neu = LB.funde.filter(f => f.anzahl >= 1).slice(0, 14);
+    box.replaceChildren(...neu.map(f => { const [e, n] = FUNDART[f.art] || ["·", f.art]; return h("span", {class:"fund", title:`seen ${f.anzahl}×, width ${f.breite.toFixed(1)} MHz`}, h("i", {}, e), `${n} ${f.mhz.toFixed(f.art === "wlan" ? 0 : 1)} MHz`, h("span", {class:"s"}, `${f.snr.toFixed(0)} dB`)); }));
+    if (!neu.length) box.append(h("span", {class:"sehrleise klein"}, ["lauschen", "misch", "probe"].includes(S.zustand) ? "Quiet right now …" : "The lamp is not listening right now."));
+    (LB.regeln || []).forEach((p, i) => { const el = $("#pg" + i); if (el) el.style.width = Math.round(p * 100) + "%"; });
+    const st = LB.stoertoene || []; $("#stoer").textContent = st.length ? `Learned self-interference (hidden): ${st.map(([m, d]) => `${m.toFixed(1)} MHz (${d.toFixed(0)} dB)`).join(" · ")}` : "";
+    zeichnen();
+  } catch {}
+}
+async function probe() { await api("/api/probe?s=10", {method:"POST"}); toast("Test run 10 s — then the lamp is reachable again."); }
+$("#probe").onclick = probe;
+$("#neustart").onclick = async () => { if (!confirm("Restart the lamp?")) return; await api("/api/neustart", {method:"POST"}); toast("Restarting …"); };
+async function logLaden() {
+  const l = $("#log"); if (l.classList.contains("versteckt")) return;
+  const t = await (await fetch("/api/log")).text();
+  l.replaceChildren(...t.split("\n").filter(Boolean).map(z => {
+    const m = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ|\+[\d.]+s) (.*)$/.exec(z);
+    let stamp = "", txt = z;
+    if (m) { txt = m[2]; stamp = m[1].startsWith("+") ? m[1] : new Date(m[1]).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}); }
+    else { const k = /^([IWE]) \((\d+)\) ([^:]+): (.*)$/.exec(z); if (k) { stamp = `+${(k[2]/1000).toFixed(1)}s`; txt = `${k[3]}: ${k[4]}`; } }
+    const art = /RESCUE|crash|FAIL|failed|aborted|not reachable/i.test(txt) ? "schlecht" : /→|connected|Clock set|done|running/i.test(txt) ? "gut" : "";
+    return h("div", {class:"logz " + art}, h("span", {class:"ls"}, stamp), h("span", {}, txt));
+  }));
+  l.scrollTop = l.scrollHeight;
+}
+$("#protokoll").onclick = () => { const l = $("#log"); l.classList.toggle("versteckt"); logLaden(); };
+setInterval(logLaden, 3000);
+$("#suchen").onclick = async e => { e.preventDefault(); $("#suchen").textContent = "scanning …"; try { const n = await api("/api/wlans"); $("#netze").replaceChildren(...n.map(x => h("option", {value:x.ssid}, `${x.rssi} dBm · channel ${x.kanal}`))); $("#suchen").textContent = `${n.length} networks found — type in the field`; } catch { $("#suchen").textContent = "Scan not possible"; } };
+$("#fw").onchange = async e => {
+  const d = e.target.files[0]; if (!d) return;
+  if (!confirm(`Install firmware “${d.name}” (${Math.round(d.size / 1024)} KB)?`)) return;
+  toast("Uploading … don’t switch the lamp off.", 60000);
+  try { const r = await api("/api/ota", {method:"POST", body: d}); toast(`Done (${Math.round(r.bytes / 1024)} KB) — restarting.`, 6000); } catch (x) { toast("Update failed: " + x.message, 8000); }
+};
+addEventListener("resize", zeichnen);
+// Deep link: #neu, #neu-mobil, #neu-fpv … opens the picker directly
+function sprung() { const m = /^#neu(?:-(\w+))?$/.exec(location.hash); if (m && K) { if (m[1]) dlgReiter = m[1]; auswahl(); } }
+addEventListener("hashchange", sprung);
+(async () => { await laden().catch(e => toast("Settings not readable: " + e.message, 6000)); status(); lauschbild(); sprung(); setInterval(status, 2000); setInterval(() => { if (!document.hidden) lauschbild(); }, 1200); })();
+</script>
+</body>
+</html>
