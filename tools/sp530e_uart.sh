@@ -7,7 +7,7 @@
 # Einschalten auf GND (Download-Modus). PORT per Umgebungsvariable überschreibbar.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="${ETHERBULB_PY312:-/opt/homebrew/opt/python@3.12/bin}:$PATH"; export IDF_PATH="${IDF_PATH_SDR:-$HOME/esp/esp-idf-sdr}"; . "$IDF_PATH/export.sh" >/dev/null 2>&1
+PY312="${ETHERBULB_PY312:-}"; if [ -z "$PY312" ]; then P=$(command -v python3.12 || echo "$HOME/.local/bin/python3.12"); PY312=$(mktemp -d); ln -s "$P" "$PY312/python3"; ln -s "$P" "$PY312/python"; fi; export PATH="$PY312:$PATH"   # ESP-IDF braucht Python 3.12; export IDF_PATH="${IDF_PATH_SDR:-$HOME/esp/esp-idf-sdr}"; . "$IDF_PATH/export.sh" >/dev/null 2>&1
 PORT="${PORT:-$(ls /dev/cu.usbserial-* /dev/ttyUSB* 2>/dev/null | head -1)}"; [ -n "$PORT" ] || { echo "Kein USB-Seriell-Adapter gefunden (PORT=… setzen)"; exit 2; }
 ET="python -m esptool --chip esp32c3 --port $PORT --before default-reset --connect-attempts 5"
 case "${1:-}" in

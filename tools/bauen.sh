@@ -4,7 +4,7 @@
 #   tools/bauen.sh 192.168.1.42    bauen + aufspielen (/api/ota) + auf Neustart warten
 set -euo pipefail
 cd "$(dirname "$0")/../firmware"
-export PATH="${ETHERBULB_PY312:-/opt/homebrew/opt/python@3.12/bin}:$PATH"
+PY312="${ETHERBULB_PY312:-}"; if [ -z "$PY312" ]; then P=$(command -v python3.12 || echo "$HOME/.local/bin/python3.12"); PY312=$(mktemp -d); ln -s "$P" "$PY312/python3"; ln -s "$P" "$PY312/python"; fi; export PATH="$PY312:$PATH"   # ESP-IDF braucht Python 3.12
 export IDF_PATH="${IDF_PATH_SDR:-$HOME/esp/esp-idf-sdr}"   # ESP-IDF auf dem von ESP-SDR festgelegten Stand
 . "$IDF_PATH/export.sh" >/dev/null 2>&1
 python3 ../tools/seite_bauen.py >/dev/null

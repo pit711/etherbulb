@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../firmware"
 VERSION="${1:?Version angeben, z. B. 0.1.0}"
-export PATH="${ETHERBULB_PY312:-/opt/homebrew/opt/python@3.12/bin}:$PATH"
+PY312="${ETHERBULB_PY312:-}"; if [ -z "$PY312" ]; then P=$(command -v python3.12 || echo "$HOME/.local/bin/python3.12"); PY312=$(mktemp -d); ln -s "$P" "$PY312/python3"; ln -s "$P" "$PY312/python"; fi; export PATH="$PY312:$PATH"   # ESP-IDF braucht Python 3.12
 export IDF_PATH="${IDF_PATH_SDR:-$HOME/esp/esp-idf-sdr}"
 . "$IDF_PATH/export.sh" >/dev/null 2>&1
 python3 ../tools/seite_bauen.py >/dev/null
