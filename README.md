@@ -31,7 +31,12 @@ Real-time spectrum → LED. No app, no cloud, no account. The bulb never decodes
 ## Flashing
 
 - **Bulb:** join the factory bulb's own hotspot, enter your Wi-Fi there, then upload `etherbulb-athom-e27.bin` on the bulb's update page. The guide at https://etherbulb.com/flash/ walks you through it. The website never asks for your Wi-Fi password.
-- **SP530E:** back up the factory flash first, then write `etherbulb-sp530e-usb.bin` over UART with `tools/sp530e_uart.sh`. The flasher page has the exact commands.
+- **SP530E:** back up the factory flash first, then write `etherbulb-sp530e-usb.bin` over UART with `tools/sp530e_uart.sh`, or by hand with esptool 5 or newer:
+  ```
+  esptool --chip esp32c3 --port PORT read-flash 0 0x400000 sp530e-factory.bin
+  esptool --chip esp32c3 --port PORT --baud 460800 write-flash --encrypt 0x0 etherbulb-sp530e-usb.bin
+  ```
+  esptool 4 only knows the spelling with an underscore (`read_flash`, `write_flash`). The factory flash is encrypted, so the first write needs `--encrypt`; the web flasher cannot do that and stops when it finds an encrypted chip.
 - **Already on Etherbulb:** Operation → Update in the dashboard, or `curl -F file=@etherbulb-athom-e27.bin http://<bulb>/api/ota`.
 
 Release images: https://etherbulb.com/firmware/ (see `manifest.json`).
