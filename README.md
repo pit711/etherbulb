@@ -1,10 +1,10 @@
 # Etherbulb
 
-Open-source firmware that turns an ESP32-C3 smart bulb into a receive-only radio: it listens to the 2.4 GHz neighbourhood and the mobile bands around it, classifies what it hears, and lights the room in a colour per signal type. Blue for Bluetooth, green for Wi-Fi, any colour you like for anything you pick. Stronger signal, brighter light.
+Open-source firmware that turns an ESP32-C3 smart bulb into a receive-only radio: it listens to the 2.4 GHz neighbourhood and the mobile bands around it, classifies what it hears, and lights the room in a colour per signal type. Blue for Bluetooth, green for Wi-Fi, other colours per rule. Brightness follows signal strength.
 
 Website, videos and web flasher: **https://etherbulb.com**
 
-Real-time spectrum → LED. No app, no cloud, no account. The bulb never decodes content and never transmits on the bands it watches.
+No app, no cloud, no account. The bulb never decodes content and never transmits on the bands it watches.
 
 ## Features
 
@@ -30,7 +30,7 @@ Real-time spectrum → LED. No app, no cloud, no account. The bulb never decodes
 
 ## Flashing
 
-- **Bulb:** join the factory bulb's own hotspot, enter your Wi-Fi there, then upload `etherbulb-athom-e27.bin` on the bulb's update page. The guide at https://etherbulb.com/flash/ walks you through it. The website never asks for your Wi-Fi password.
+- **Bulb:** join the factory bulb's own hotspot, enter your Wi-Fi there, then upload `etherbulb-athom-e27.bin` on the bulb's update page. Guide: https://etherbulb.com/flash/. The website never asks for your Wi-Fi password.
 - **SP530E:** back up the factory flash first, then write `etherbulb-sp530e-usb.bin` over UART with `tools/sp530e_uart.sh`, or by hand with esptool 5 or newer:
   ```
   esptool --chip esp32c3 --port PORT read-flash 0 0x400000 sp530e-factory.bin
@@ -83,7 +83,7 @@ tests/              synthetic tests for the classifier
 
 ## Shopping links
 
-The hardware links below are affiliate links on etherbulb.com (Amazon, eBay, AliExpress). They cost you nothing extra and help pay for the test lamps.
+The hardware links below are affiliate links on etherbulb.com (Amazon, eBay, AliExpress).
 
 - Bulb: [Athom / IoTorero 12 W RGBCW, ESPHome version](https://etherbulb.com/go/bulb-ali) · [Tasmota version](https://etherbulb.com/go/bulb-ali-tasmota) (AliExpress currently hides this listing from EU addresses)
 - Strip controller: [SP530E on Amazon](https://etherbulb.com/go/sp530e-amazon) · [AliExpress](https://etherbulb.com/go/sp530e-ali) · [eBay](https://etherbulb.com/go/sp530e-ebay)
