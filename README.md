@@ -1,12 +1,12 @@
 # Etherbulb
 
-**The lamp that shows you the air.** Open-source firmware that turns a cheap ESP32-C3 smart bulb into a receive-only radio: it listens to the 2.4 GHz neighbourhood and the mobile bands around it, classifies what it hears, and lights the room in a colour per signal type. Blue for Bluetooth, green for Wi-Fi, any colour you like for anything you pick. Stronger signal, brighter light.
+Open-source firmware that turns an ESP32-C3 smart bulb into a receive-only radio: it listens to the 2.4 GHz neighbourhood and the mobile bands around it, classifies what it hears, and lights the room in a colour per signal type. Blue for Bluetooth, green for Wi-Fi, any colour you like for anything you pick. Stronger signal, brighter light.
 
 Website, videos and web flasher: **https://etherbulb.com**
 
 Real-time spectrum → LED. No app, no cloud, no account. The bulb never decodes content and never transmits on the bands it watches.
 
-## What it does
+## Features
 
 - Uses the ESP32-C3's Wi-Fi radio as a software-defined receiver (the ESP-SDR path found by [ESPARGOS](https://github.com/ESPARGOS/esp-sdr)): raw I/Q at 80 MS/s, about 25 snapshots a second, a 256-point FFT per 3.2 µs segment, all on the chip.
 - Tunes 2.13–2.73 GHz: every 2.4 GHz Wi-Fi channel, Bluetooth, Zigbee/Thread, analog FPV video, LTE/5G Band 1, 7 and 38. (1.84–2.13 GHz is reachable through a trick in the local oscillator and still untested.)
@@ -81,7 +81,7 @@ tests/              synthetic tests for the classifier
 
 `GET /api/status`, `GET|POST /api/konfig`, `GET /api/lauschbild[?leeren=1]` (what the bulb hears), `GET /api/probe?s=…&mhz=…`, `GET /api/wlans`, `GET /api/log`, `GET /api/roh` (one raw snapshot), `POST /api/ota[?wechsel=1]`, `POST /api/neustart`. All JSON, all served by the bulb.
 
-## Where to buy
+## Shopping links
 
 The hardware links below are affiliate links on etherbulb.com (Amazon, eBay, AliExpress). They cost you nothing extra and help pay for the test lamps.
 
